@@ -9,8 +9,6 @@ from scipy import ndimage as ndi
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'photo')
 OUT = os.path.join(ROOT, 'processed')
-BG_COLOR, BG_LIGHT = 0.92, 0.14     # how colourful, how much lighter the background is
-FOCUS_ROW = 0.72                    # sharp row of the background picture (0 = top, 1 = bottom): the ground under the tree
 os.makedirs(OUT, exist_ok=True)
 
 def seamless_tile(im, size, brighten=1.0):
@@ -37,29 +35,9 @@ seamless_tile(bark, 640, 1.10).save(os.path.join(OUT, 'bark-tile.jpg'), quality=
 fol = Image.open(os.path.join(ROOT, 'foliage.jpg')).convert('RGB')
 seamless_tile(fol, 640, 1.0).save(os.path.join(OUT, 'foliage-tile.jpg'), quality=82, optimize=True)
 
-# ---- background
-# Depth of field like a camera (DSLR): the meadow row where the tree stands is sharp; the further away
-# (hills, sky) and the nearer (flowers at the bottom edge) a row is, the more it is blurred.
-from PIL import ImageFilter
+# ---- background: used as it is (no blur, no lightening)
 bg = Image.open(os.path.join(ROOT, 'background.jpg')).convert('RGB')
-SIG = [0.0, 1.2, 2.5, 4.5, 7.0, 10.0, 14.0, 19.0]       # blur strengths (pixels) we mix between
-stack = [np.asarray(bg).astype(np.float32)] + [np.asarray(bg.filter(ImageFilter.GaussianBlur(s))).astype(np.float32) for s in SIG[1:]]
-Hh = bg.height
-FOCUS = FOCUS_ROW
-yy = np.arange(Hh) / float(Hh - 1)
-d = yy - FOCUS
-far = np.clip(-d / 0.60, 0, 1) ** 1.2                  # towards the horizon / sky
-near = np.clip(d / 0.26, 0, 1) ** 1.2                  # towards the camera (bottom edge)
-sig = 0.4 + (np.where(d < 0, far * 17.0, near * 16.0))
-idx = np.clip(np.interp(sig, SIG, np.arange(len(SIG))), 0, len(SIG) - 1)
-lo = np.floor(idx).astype(int); hi = np.minimum(lo + 1, len(SIG) - 1); fr = (idx - lo)[:, None, None]
-res = np.empty_like(stack[0])
-for y in range(Hh):
-    res[y] = stack[lo[y]][y] * (1 - fr[y]) + stack[hi[y]][y] * fr[y]
-bg = Image.fromarray(np.clip(res, 0, 255).astype(np.uint8))
-bg = ImageEnhance.Color(bg).enhance(BG_COLOR)
-bg = Image.blend(bg, Image.new('RGB', bg.size, (240, 246, 250)), BG_LIGHT)
-bg.save(os.path.join(OUT, 'background.jpg'), quality=84, optimize=True)
+bg.save(os.path.join(OUT, 'background.jpg'), quality=82, optimize=True)
 _top = np.asarray(bg)[:6].reshape(-1, 3).mean(0)
 print('background top colour: #%02x%02x%02x' % tuple(int(v) for v in _top))
 
