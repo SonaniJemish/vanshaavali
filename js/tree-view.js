@@ -396,13 +396,21 @@
           return false;
         };
         var added = 0;
-        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < 400; gy += 80) {
-          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < 400; gx += 80) {
+        // the outer edge of the crown wanders in and out (not a clean circle): a smooth random wave over the angle
+        var edgeR = rng(hash('crown-edge')), ph1 = edgeR() * 6.28, ph2 = edgeR() * 6.28, ph3 = edgeR() * 6.28, holeR = rng(hash('crown-holes'));
+        var edgeAt = function (ang) {
+          var w = 0.5 * Math.sin(ang * 3 + ph1) + 0.3 * Math.sin(ang * 5.3 + ph2) + 0.2 * Math.sin(ang * 8.1 + ph3);   // -1 .. 1
+          return Rmax * (0.84 + 0.16 * w);
+        };
+        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < 600; gy += 64) {
+          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < 600; gx += 64) {
             var pr = Math.sqrt((gx - C.x) * (gx - C.x) + (gy - C.y) * (gy - C.y));
-            if (pr < Rmax * 0.16 || pr > Rmax * 0.95) continue;
-            if (Math.abs(Math.atan2(gx - C.x, C.y - gy)) > maxA) continue;
+            var gAng = Math.atan2(gx - C.x, C.y - gy);
+            if (pr < Rmax * 0.16 || pr > edgeAt(gAng)) continue;
+            if (Math.abs(gAng) > maxA) continue;
             if (covered(gx, gy)) continue;
-            var fa = { x: gx, y: gy, r: 96, leaves: Math.round(nodeLeaves * 0.4) };
+            if (pr > Rmax * 0.6 && holeR() < 0.2) continue;          // a few missing lumps near the edge
+            var fa = { x: gx + (holeR() - 0.5) * 44, y: gy + (holeR() - 0.5) * 44, r: 62 + holeR() * 44, leaves: Math.round(nodeLeaves * 0.4) };
             anchors.push(fa);
             var fk = gkey(gx, gy);
             (grid[fk] = grid[fk] || []).push(fa);
@@ -418,8 +426,9 @@
         var blobs = [{ x: a.x, y: a.y, r: a.r }];
         for (var sb = 0; sb < subBlobs; sb++) {
           var an = ra() * Math.PI * 2;
-          blobs.push({ x: a.x + Math.cos(an) * a.r * 0.72, y: a.y + Math.sin(an) * a.r * 0.6, r: a.r * (0.42 + ra() * 0.28) });
+          blobs.push({ x: a.x + Math.cos(an) * a.r * 0.72, y: a.y + Math.sin(an) * a.r * 0.6, r: a.r * (0.32 + ra() * 0.5) });
         }
+        blobs[0].r = a.r * (0.85 + ra() * 0.3);
         blobs.forEach(function (bo) {
           bd += '<circle cx="' + r1(bo.x) + '" cy="' + r1(bo.y) + '" r="' + r1(bo.r * 1.08) + '"/>';
           bm += '<circle cx="' + r1(bo.x + bo.r * 0.1) + '" cy="' + r1(bo.y - bo.r * 0.1) + '" r="' + r1(bo.r * 0.78) + '"/>';
@@ -449,19 +458,20 @@
       }
 
       /* ---- loose leaves scattered on the canopy (behind the limbs) ---- */
+      var LEAF_DENSITY = 0.7;                // 70% of the leaves (the crown was too thick)
       var leaves = [];
       var leafBudget = 2600;                 // real leaves are pictures: keep their number small so phones stay fast
       var leafScale = 1;
       if (photo) {
         var wantLeaves = 0;
-        anchors.forEach(function (a) { wantLeaves += Math.ceil(a.leaves * 0.35); });
+        anchors.forEach(function (a) { wantLeaves += Math.ceil(a.leaves * 0.35 * LEAF_DENSITY); });
         leafScale = wantLeaves > leafBudget ? leafBudget / wantLeaves : 1;
       }
       anchors.forEach(function (a, i) {
         var rl = rng(hash('l' + i));
         if (photo) {
           if (!realLeaves) return;           // big trees: the foliage picture alone is the crown
-          var cnt = Math.round(Math.ceil(a.leaves * 0.35) * leafScale);
+          var cnt = Math.round(Math.ceil(a.leaves * 0.35 * LEAF_DENSITY) * leafScale);
           for (var j2 = 0; j2 < cnt; j2++) {
             var ang2 = rl() * Math.PI * 2;
             var rad2 = a.r * (0.5 + rl() * 0.7);          // most leaves sit near the rim, so the crown edge is leafy
@@ -469,7 +479,7 @@
           }
           return;
         }
-        for (var j = 0; j < a.leaves; j++) {
+        for (var j = 0; j < a.leaves * LEAF_DENSITY; j++) {
           var ang = rl() * Math.PI * 2;
           var rad = Math.sqrt(rl()) * a.r * 1.1;
           leaves.push(leafUse(a.x + Math.cos(ang) * rad * 1.3, a.y + Math.sin(ang) * rad * 1.0 - 4, rl() * 360, 0.7 + rl() * 0.6, leafColor(rl)));
@@ -493,7 +503,7 @@
         };
         anchors.forEach(function (a, i) {
           var rr = rng(hash('r' + i));
-          var cnt = Math.ceil(a.r / 11);
+          var cnt = Math.ceil(a.r / 11 * LEAF_DENSITY);
           for (var k = 0; k < cnt; k++) {
             var an = rr() * Math.PI * 2;
             var px = a.x + Math.cos(an) * a.r * 1.04, py = a.y + Math.sin(an) * a.r * 1.0;
