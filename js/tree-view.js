@@ -409,7 +409,7 @@
             if (pr < Rmax * 0.16 || pr > edgeAt(gAng)) continue;
             if (Math.abs(gAng) > maxA) continue;
             if (covered(gx, gy)) continue;
-            if (pr > Rmax * 0.6 && holeR() < 0.2) continue;          // a few missing lumps near the edge
+            if (pr > Rmax * 0.55 && holeR() < 0.3) continue;          // a few missing lumps near the edge
             var fa = { x: gx + (holeR() - 0.5) * 44, y: gy + (holeR() - 0.5) * 44, r: 62 + holeR() * 44, leaves: Math.round(nodeLeaves * 0.4) };
             anchors.push(fa);
             var fk = gkey(gx, gy);
@@ -439,7 +439,8 @@
         // the crown is a real foliage photo seen through the circles (same picture everywhere, so it flows from one circle to the next);
         // a soft shade at the circle edges and a few sunny patches give it depth
         out.push('<defs><g id="ft-crown">' + bd + '</g><g id="ft-crownL">' + bl2 + '</g></defs>');
-        out.push('<use href="#ft-crown" fill="url(#ft-folP)"/>');
+        out.push('<use href="#ft-crown" fill="#2a4f20"/>');
+        out.push('<use href="#ft-crown" fill="url(#ft-folP)" opacity="0.42"/>');
         out.push('<use href="#ft-crown" fill="url(#ft-shade)" opacity="0.5"/>');
         out.push('<use href="#ft-crownL" fill="url(#ft-bl)" opacity="0.1"/>');
         // one big light over the whole crown: sun from the upper left (like the sky photo), shade lower right
@@ -458,7 +459,7 @@
       }
 
       /* ---- loose leaves scattered on the canopy (behind the limbs) ---- */
-      var LEAF_DENSITY = 0.7;                // 70% of the leaves (the crown was too thick)
+      var LEAF_DENSITY = 0.6;                // fewer leaves: they grow in small bunches on twigs, with the dark crown showing between
       var leaves = [];
       var leafBudget = 2600;                 // real leaves are pictures: keep their number small so phones stay fast
       var leafScale = 1;
@@ -472,10 +473,17 @@
         if (photo) {
           if (!realLeaves) return;           // big trees: the foliage picture alone is the crown
           var cnt = Math.round(Math.ceil(a.leaves * 0.35 * LEAF_DENSITY) * leafScale);
-          for (var j2 = 0; j2 < cnt; j2++) {
+          // leaves grow in small bunches: a short stalk and 4-7 leaves fanned out from its tip (like a real twig)
+          var bunches = Math.max(1, Math.round(cnt / 5.5));
+          for (var j2 = 0; j2 < bunches; j2++) {
             var ang2 = rl() * Math.PI * 2;
-            var rad2 = a.r * (0.5 + rl() * 0.7);          // most leaves sit near the rim, so the crown edge is leafy
-            leaves.push(leafAt(a.x + Math.cos(ang2) * rad2 * 1.25, a.y + Math.sin(ang2) * rad2 * 0.95 - 4, rl() * 360, 0.75 + rl() * 0.7, rl));
+            var rad2 = a.r * (0.3 + rl() * 0.85);
+            var bx = a.x + Math.cos(ang2) * rad2 * 1.2, by = a.y + Math.sin(ang2) * rad2 * 0.95 - 4;
+            var dir = ang2 * 180 / Math.PI + (rl() - 0.5) * 70, nL = 4 + Math.floor(rl() * 4), bsc = 0.8 + rl() * 0.45;
+            for (var k2 = 0; k2 < nL; k2++) {
+              var da = (k2 - (nL - 1) / 2) * 24 + (rl() - 0.5) * 16, off = (k2 % 2) * 7 * bsc, rr2 = (dir + da) * Math.PI / 180;
+              leaves.push(leafAt(bx + Math.cos(rr2) * off, by + Math.sin(rr2) * off, dir + da, bsc * (0.85 + rl() * 0.3), rl));
+            }
           }
           return;
         }
