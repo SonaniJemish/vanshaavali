@@ -440,7 +440,7 @@
         // a soft shade at the circle edges and a few sunny patches give it depth
         out.push('<defs><g id="ft-crown">' + bd + '</g><g id="ft-crownL">' + bl2 + '</g></defs>');
         out.push('<use href="#ft-crown" fill="#2a4f20"/>');
-        out.push('<use href="#ft-crown" fill="url(#ft-folP)" opacity="0.68"/>');
+        out.push('<use href="#ft-crown" fill="url(#ft-folP)" opacity="0.42"/>');
         out.push('<use href="#ft-crown" fill="url(#ft-shade)" opacity="0.5"/>');
         out.push('<use href="#ft-crownL" fill="url(#ft-bl)" opacity="0.1"/>');
         // one big light over the whole crown: sun from the upper left (like the sky photo), shade lower right
@@ -459,7 +459,7 @@
       }
 
       /* ---- loose leaves scattered on the canopy (behind the limbs) ---- */
-      var LEAF_DENSITY = 0.4;                // 40% of the leaves on the crown
+      var LEAF_DENSITY = 0.36;               // about 36% of the leaves (target 30-46%)
       var leaves = [];
       var leafBudget = 2600;                 // real leaves are pictures: keep their number small so phones stay fast
       var leafScale = 1;
