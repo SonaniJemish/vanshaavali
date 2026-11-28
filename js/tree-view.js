@@ -366,13 +366,13 @@
         var steps = Math.min(maxMid, Math.floor(d / 110));
         for (var s = 1; s <= steps; s++) {
           var pt = bez(p0, c1, c2, p3, s / (steps + 1));
-          anchors.push({ x: pt.x, y: pt.y, r: 72 + rnd() * 34, leaves: Math.round(nodeLeaves * 0.5) });
+          anchors.push({ x: pt.x, y: pt.y, r: 68 + rnd() * 30, leaves: Math.round(nodeLeaves * 0.5) });
         }
-        anchors.push({ x: q.x, y: q.y, r: 100 + rnd() * 40, leaves: nodeLeaves });
+        anchors.push({ x: q.x, y: q.y, r: 92 + rnd() * 34, leaves: nodeLeaves });
       });
 
       /* ---- fill empty holes inside the crown so the canopy is one full dome ---- */
-      if (n <= 400) {
+      if (false) {      // no filler: leaves grow only on the branches, empty space stays empty
         var Rmax = 0, maxA = 0;
         people.forEach(function (pp) {
           var qq = P[pp.id];

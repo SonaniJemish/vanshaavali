@@ -35,8 +35,8 @@ seamless_tile(bark, 640, 1.10).save(os.path.join(OUT, 'bark-tile.jpg'), quality=
 fol = Image.open(os.path.join(ROOT, 'foliage.jpg')).convert('RGB')
 seamless_tile(fol, 640, 1.0).save(os.path.join(OUT, 'foliage-tile.jpg'), quality=82, optimize=True)
 
-# ---- background: the meadow without flowers (tools/remove-flowers.py), used as it is (no blur)
-bg = Image.open(os.path.join(ROOT, 'background-grass.jpg')).convert('RGB')   # made by tools/remove-flowers.py
+# ---- background: used as it is (meadow with flowers, no blur)
+bg = Image.open(os.path.join(ROOT, 'background.jpg')).convert('RGB')
 bg.save(os.path.join(OUT, 'background.jpg'), quality=82, optimize=True)
 _top = np.asarray(bg)[:6].reshape(-1, 3).mean(0)
 print('background top colour: #%02x%02x%02x' % tuple(int(v) for v in _top))
