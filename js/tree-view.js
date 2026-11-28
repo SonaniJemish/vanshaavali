@@ -371,6 +371,17 @@
         anchors.push({ x: q.x, y: q.y, r: 100 + rnd() * 40, leaves: nodeLeaves });
       });
 
+      /* ---- make the crown lopsided: some sides grow big, some stay small (not a round dome) ---- */
+      var cnR = rng(hash('crown-lop')), cp1 = cnR() * 6.28, cp2 = cnR() * 6.28, cp3 = cnR() * 6.28, cp4 = cnR() * 6.28;
+      var crownNoise = function (ang) {   // 0 .. 1, changes smoothly with the direction
+        return 0.5 + 0.5 * (0.45 * Math.sin(ang + cp1) + 0.3 * Math.sin(2 * ang + cp2) + 0.2 * Math.sin(3.7 * ang + cp3) + 0.15 * Math.sin(6.3 * ang + cp4)) / 1.1;
+      };
+      anchors.forEach(function (an0) {
+        var ca = Math.atan2(an0.x - C.x, C.y - an0.y);
+        an0.r *= 0.55 + 0.95 * crownNoise(ca);
+        an0.leaves = Math.round(an0.leaves * (0.7 + 0.6 * crownNoise(ca)));
+      });
+
       /* ---- fill empty holes inside the crown so the canopy is one full dome ---- */
       if (n <= 400) {
         var Rmax = 0, maxA = 0;
@@ -400,7 +411,7 @@
         var edgeR = rng(hash('crown-edge')), ph1 = edgeR() * 6.28, ph2 = edgeR() * 6.28, ph3 = edgeR() * 6.28, holeR = rng(hash('crown-holes'));
         var edgeAt = function (ang) {
           var w = 0.5 * Math.sin(ang * 3 + ph1) + 0.3 * Math.sin(ang * 5.3 + ph2) + 0.2 * Math.sin(ang * 8.1 + ph3);   // -1 .. 1
-          return Rmax * (0.84 + 0.16 * w);
+          return Rmax * (0.55 + 0.4 * crownNoise(ang) + 0.1 * w);
         };
         for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < 600; gy += 64) {
           for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < 600; gx += 64) {
