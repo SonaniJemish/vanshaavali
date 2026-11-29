@@ -202,8 +202,9 @@ async function settle(page) { await page.waitForTimeout(600); }
   // ---- tree (ped) view
   await page.click('#tabTree');
   await settle(page);
-  assert.equal(await page.isVisible('#treeLayer svg'), true);
-  const tagCount = await page.evaluate(() => document.querySelectorAll('#treeLayer svg text').length);
+  await page.waitForSelector('#treeLayer canvas, #treeLayer svg', { timeout: 20000 });
+  assert.equal(await page.isVisible('#treeLayer canvas, #treeLayer svg'), true);
+  const tagCount = await page.evaluate(() => (FT.TreeView.build(FT.sample).svg.match(/<text /g) || []).length);
   assert.equal(tagCount, 17 + 2); // 17 people + title (drawn twice: soft highlight + text)
   await page.screenshot({ path: path.join(OUT, '3-tree-sample.png') });
   ok('tree (ped) view draws all names + title');

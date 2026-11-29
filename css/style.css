@@ -179,7 +179,8 @@ body {
 .stage.panning { cursor: grabbing; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .layer { position: absolute; left: 0; top: 0; }
-#treeLayer svg { display: block; }
+#treeLayer svg, #treeLayer canvas { display: block; }
+.tree-wait { padding: 40px; color: var(--muted); font-size: 18px; }
 
 /* ---------- canvas nodes ---------- */
 .edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
