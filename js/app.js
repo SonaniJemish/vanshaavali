@@ -32,10 +32,41 @@
 
   /* ================= rendering ================= */
 
+  /*
+   * The tree is a big SVG (thousands of elements, patterns, 1 MB of pictures). Keeping it live in the page makes every
+   * pan/zoom redraw it. So it is drawn ONCE into a bitmap (canvas) and the page only moves that bitmap: smooth on phones.
+   * If the browser cannot make the bitmap, the live SVG is shown instead (slower, but it works).
+   */
+  var treeToken = 0;
   function renderTree() {
     var b = FT.TreeView.build(store.data);
     treeBox = b;
-    treeLayer.innerHTML = b.svg;
+    var my = ++treeToken;
+    if (!treeLayer.firstChild) treeLayer.innerHTML = '<div class="tree-wait">Ped ban raha hai...</div>';
+    function live() { if (my === treeToken) treeLayer.innerHTML = b.svg; }
+    var url = URL.createObjectURL(new Blob([b.svg], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onerror = function () { URL.revokeObjectURL(url); live(); };
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      if (my !== treeToken) return;                       // a newer tree is already on its way
+      // sharp enough to zoom in, small enough for phones (iPhone limit is about 16 million pixels per canvas)
+      var scale = Math.min(1.25, 5000 / Math.max(b.width, b.height), Math.sqrt(9000000 / (b.width * b.height)));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(b.width * scale));
+      c.height = Math.max(1, Math.round(b.height * scale));
+      var g = c.getContext('2d');
+      if (!g) { live(); return; }
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      c.style.width = b.width + 'px';
+      c.style.height = b.height + 'px';
+      c.style.display = 'block';
+      treeLayer.innerHTML = '';
+      treeLayer.appendChild(c);
+    };
+    img.src = url;
   }
 
   function render(animate) {
