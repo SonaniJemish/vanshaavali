@@ -126,11 +126,11 @@
     var F = FT.layout.computeFan(people, { measure: measure, nodeH: TAGH });
 
     var bb = has ? F.bbox : { minX: -260, maxX: 260, minY: 100, maxY: 420 };
-    var padX = 480, padTop = 520, padBot = 360;
+    var padX = 900, padTop = 780, padBot = 520;
     var half = Math.max(Math.abs(bb.minX), Math.abs(bb.maxX));
-    var W = Math.max(2200, Math.ceil(half * 2 + padX * 2));
+    var W = Math.max(3600, Math.ceil(half * 2 + padX * 2));
     var ox = W / 2;
-    var Yg = Math.max(1050, padTop + bb.maxY);      // ground line in picture coordinates
+    var Yg = Math.max(1750, padTop + bb.maxY);      // ground line in picture coordinates
     var H = Math.ceil(Yg + padBot);
     function SX(x) { return ox + x; }
     function SY(y) { return Yg - y; }
@@ -141,7 +141,7 @@
 
     // Figma art (js/assets.js): real shaded leaves and a bark picture. Without it the flat drawing is used.
     var AS = FT.assets || null;
-    var realLeaves = !!AS && n <= 250;      // very big trees keep the light flat leaves, so they stay fast
+    var realLeaves = !!AS && n <= 500;      // very big trees keep the light flat leaves, so they stay fast
 
     var photo = !!(AS && AS.photo);
     function assetDefs() {
@@ -704,54 +704,56 @@
     });
     out.push(tags.join(''));
 
-    /* ---------- title (ornamental heritage banner) ---------- */
+    /* ---------- title (sky & nature matched banner) ---------- */
     var title = String(data.title || '').trim();
     if (title) {
       var chars = Array.from(title).length;
-      var fs = Math.max(30, 56 - Math.max(0, chars - 16) * 1.4);
-      var cx = W / 2, cy = 118;
-      var bw = Math.max(460, Math.min(W - 260, chars * fs * 0.64 + 170));
-      var bh = Math.max(90, fs + 44);
+      var fs = Math.max(38, 72 - Math.max(0, chars - 16) * 1.5);
+      var cx = W / 2, cy = 148;
+      var bw = Math.max(580, Math.min(W - 360, chars * fs * 0.64 + 210));
+      var bh = Math.max(110, fs + 52);
       var bx = cx - bw / 2, by = cy - bh / 2;
-      var tailW = 58, tailDrop = 16;
+      var tailW = 72, tailDrop = 18;
 
       out.push('<defs>' +
         '<linearGradient id="ft-banner-bg" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#fffaf0"/><stop offset="0.5" stop-color="#f7e7c4"/><stop offset="1" stop-color="#e8cc93"/></linearGradient>' +
-        '<linearGradient id="ft-banner-tail" x1="0" y1="0" x2="1" y2="0">' +
-        '<stop offset="0" stop-color="#c9a565"/><stop offset="1" stop-color="#e5c88c"/></linearGradient>' +
+        '<stop offset="0" stop-color="#ffffff"/><stop offset="0.58" stop-color="#f6fbf0"/><stop offset="1" stop-color="#e5f2d6"/></linearGradient>' +
+        '<linearGradient id="ft-banner-tail-l" x1="0" y1="0" x2="1" y2="0">' +
+        '<stop offset="0" stop-color="#4e8c32"/><stop offset="1" stop-color="#76b64d"/></linearGradient>' +
+        '<linearGradient id="ft-banner-tail-r" x1="0" y1="0" x2="1" y2="0">' +
+        '<stop offset="0" stop-color="#76b64d"/><stop offset="1" stop-color="#4e8c32"/></linearGradient>' +
         '</defs>');
 
       var banner = [];
-      // left & right ribbon tails
-      banner.push('<path d="M' + r1(bx + 14) + ' ' + r1(by + tailDrop) +
-        'H' + r1(bx - tailW) + 'L' + r1(bx - tailW + 22) + ' ' + r1(cy + tailDrop / 2) +
-        'L' + r1(bx - tailW) + ' ' + r1(by + bh + tailDrop) + 'H' + r1(bx + 14) + 'Z" fill="url(#ft-banner-tail)" stroke="#6b4a28" stroke-width="2.4" stroke-linejoin="round"/>');
-      banner.push('<path d="M' + r1(bx + bw - 14) + ' ' + r1(by + tailDrop) +
-        'H' + r1(bx + bw + tailW) + 'L' + r1(bx + bw + tailW - 22) + ' ' + r1(cy + tailDrop / 2) +
-        'L' + r1(bx + bw + tailW) + ' ' + r1(by + bh + tailDrop) + 'H' + r1(bx + bw - 14) + 'Z" fill="url(#ft-banner-tail)" stroke="#6b4a28" stroke-width="2.4" stroke-linejoin="round"/>');
+      // left & right leaf-green ribbon tails
+      banner.push('<path d="M' + r1(bx + 16) + ' ' + r1(by + tailDrop) +
+        'H' + r1(bx - tailW) + 'L' + r1(bx - tailW + 26) + ' ' + r1(cy + tailDrop / 2) +
+        'L' + r1(bx - tailW) + ' ' + r1(by + bh + tailDrop) + 'H' + r1(bx + 16) + 'Z" fill="url(#ft-banner-tail-l)" stroke="#254c19" stroke-width="2.6" stroke-linejoin="round"/>');
+      banner.push('<path d="M' + r1(bx + bw - 16) + ' ' + r1(by + tailDrop) +
+        'H' + r1(bx + bw + tailW) + 'L' + r1(bx + bw + tailW - 26) + ' ' + r1(cy + tailDrop / 2) +
+        'L' + r1(bx + bw + tailW) + ' ' + r1(by + bh + tailDrop) + 'H' + r1(bx + bw - 16) + 'Z" fill="url(#ft-banner-tail-r)" stroke="#254c19" stroke-width="2.6" stroke-linejoin="round"/>');
       // fold shadows under main plaque
-      banner.push('<path d="M' + r1(bx) + ' ' + r1(by + bh) + 'L' + r1(bx + 18) + ' ' + r1(by + bh + tailDrop) + 'V' + r1(by + bh) + 'Z" fill="#7a5329"/>');
-      banner.push('<path d="M' + r1(bx + bw) + ' ' + r1(by + bh) + 'L' + r1(bx + bw - 18) + ' ' + r1(by + bh + tailDrop) + 'V' + r1(by + bh) + 'Z" fill="#7a5329"/>');
+      banner.push('<path d="M' + r1(bx) + ' ' + r1(by + bh) + 'L' + r1(bx + 20) + ' ' + r1(by + bh + tailDrop) + 'V' + r1(by + bh) + 'Z" fill="#2b551c"/>');
+      banner.push('<path d="M' + r1(bx + bw) + ' ' + r1(by + bh) + 'L' + r1(bx + bw - 20) + ' ' + r1(by + bh + tailDrop) + 'V' + r1(by + bh) + 'Z" fill="#2b551c"/>');
 
-      // main plaque shadow + body + inner gold frame
-      banner.push('<rect x="' + r1(bx + 3) + '" y="' + r1(by + 6) + '" width="' + r1(bw) + '" height="' + r1(bh) + '" rx="20" fill="#000" opacity="0.16"/>');
-      banner.push('<rect x="' + r1(bx) + '" y="' + r1(by) + '" width="' + r1(bw) + '" height="' + r1(bh) + '" rx="20" fill="url(#ft-banner-bg)" stroke="#5c3b1e" stroke-width="3.2"/>');
-      banner.push('<rect x="' + r1(bx + 9) + '" y="' + r1(by + 9) + '" width="' + r1(bw - 18) + '" height="' + r1(bh - 18) + '" rx="14" fill="none" stroke="#b58942" stroke-width="1.6" stroke-opacity="0.75"/>');
+      // main plaque shadow + body + inner botanical frame
+      banner.push('<rect x="' + r1(bx + 4) + '" y="' + r1(by + 8) + '" width="' + r1(bw) + '" height="' + r1(bh) + '" rx="24" fill="#0d2c4a" opacity="0.22"/>');
+      banner.push('<rect x="' + r1(bx) + '" y="' + r1(by) + '" width="' + r1(bw) + '" height="' + r1(bh) + '" rx="24" fill="url(#ft-banner-bg)" stroke="#254c19" stroke-width="3.2"/>');
+      banner.push('<rect x="' + r1(bx + 10) + '" y="' + r1(by + 10) + '" width="' + r1(bw - 20) + '" height="' + r1(bh - 20) + '" rx="16" fill="none" stroke="#7eb84f" stroke-width="1.8" stroke-opacity="0.75"/>');
 
       // decorative side diamonds & leaf flourishes
       [-1, 1].forEach(function (sd) {
-        var dx = cx + sd * (bw / 2 - 34);
-        banner.push('<path d="M' + r1(dx) + ' ' + r1(cy - 8) + 'L' + r1(dx + 8) + ' ' + r1(cy) + 'L' + r1(dx) + ' ' + r1(cy + 8) + 'L' + r1(dx - 8) + ' ' + r1(cy) + 'Z" fill="#b58942"/>');
-        banner.push(leafUse(cx + sd * (bw / 2 + 8), cy - 10, sd < 0 ? 155 : 25, 1.05, '#5e9c43'));
-        banner.push(leafUse(cx + sd * (bw / 2 + 12), cy + 12, sd < 0 ? 205 : -25, 0.9, '#7ab852'));
+        var dx = cx + sd * (bw / 2 - 42);
+        banner.push('<path d="M' + r1(dx) + ' ' + r1(cy - 9) + 'L' + r1(dx + 9) + ' ' + r1(cy) + 'L' + r1(dx) + ' ' + r1(cy + 9) + 'L' + r1(dx - 9) + ' ' + r1(cy) + 'Z" fill="#63a33b"/>');
+        banner.push(leafUse(cx + sd * (bw / 2 + 10), cy - 12, sd < 0 ? 155 : 25, 1.15, '#7cc04b'));
+        banner.push(leafUse(cx + sd * (bw / 2 + 14), cy + 14, sd < 0 ? 205 : -25, 0.98, '#98d262'));
       });
 
-      // title text with subtle highlight
+      // title text with crisp shadow highlight
       banner.push('<text x="' + r1(cx) + '" y="' + r1(cy + 2) + '" text-anchor="middle" dominant-baseline="central" font-size="' + r1(fs) +
-        '" font-weight="800" fill="#fff" opacity="0.55">' + esc(title) + '</text>');
+        '" font-weight="800" fill="#ffffff" opacity="0.8">' + esc(title) + '</text>');
       banner.push('<text x="' + r1(cx) + '" y="' + r1(cy) + '" text-anchor="middle" dominant-baseline="central" font-size="' + r1(fs) +
-        '" font-weight="800" fill="#3a2310">' + esc(title) + '</text>');
+        '" font-weight="800" fill="#1b3a15">' + esc(title) + '</text>');
 
       out.push('<g>' + banner.join('') + '</g>');
     }

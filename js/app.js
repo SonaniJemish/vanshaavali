@@ -577,21 +577,29 @@
     store.markExported();
   }
 
-  /** Draws the tree picture on a canvas. Phones have a pixel limit, so big trees are drawn a bit smaller. */
+  /** Draws the tree picture on a canvas at ultra-high resolution, with safe fallback on memory-limited devices. */
   function drawTreePicture(whiteBack, done, fail) {
     var b = FT.TreeView.build(store.data);
     var blob = new Blob([b.svg], { type: 'image/svg+xml;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var img = new Image();
     img.onload = function () {
-      var scale = Math.min(2, 8000 / Math.max(b.width, b.height), Math.sqrt(14000000 / (b.width * b.height)));
-      var c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(b.width * scale));
-      c.height = Math.max(1, Math.round(b.height * scale));
-      var g = c.getContext('2d');
-      if (whiteBack) { g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); }
-      g.drawImage(img, 0, 0, c.width, c.height);
+      function renderAt(maxSide, maxPixels, maxScale) {
+        var scale = Math.min(maxScale, maxSide / Math.max(b.width, b.height), Math.sqrt(maxPixels / (b.width * b.height)));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(b.width * scale));
+        c.height = Math.max(1, Math.round(b.height * scale));
+        var g = c.getContext('2d');
+        if (!g) return null;
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        if (whiteBack) { g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); }
+        g.drawImage(img, 0, 0, c.width, c.height);
+        return c;
+      }
+      var c = renderAt(16000, 64000000, 3) || renderAt(8000, 16000000, 2);
       URL.revokeObjectURL(url);
+      if (!c) { fail(); return; }
       done(c, b);
     };
     img.onerror = function () { URL.revokeObjectURL(url); fail(); };
@@ -600,7 +608,23 @@
 
   function exportPNG() {
     drawTreePicture(false, function (c) {
-      c.toBlob(function (png) { download('family-tree-' + stamp() + '.png', png); }, 'image/png');
+      c.toBlob(function (png) {
+        if (png) { download('family-tree-' + stamp() + '.png', png); return; }
+        // Fallback if ultra-high canvas blob exceeds browser memory
+        var b = FT.TreeView.build(store.data);
+        var scale = Math.min(2, 8000 / Math.max(b.width, b.height), Math.sqrt(16000000 / (b.width * b.height)));
+        var fb = document.createElement('canvas');
+        fb.width = Math.max(1, Math.round(b.width * scale));
+        fb.height = Math.max(1, Math.round(b.height * scale));
+        var fg = fb.getContext('2d');
+        fg.imageSmoothingEnabled = true;
+        fg.imageSmoothingQuality = 'high';
+        fg.drawImage(c, 0, 0, fb.width, fb.height);
+        fb.toBlob(function (png2) {
+          if (png2) download('family-tree-' + stamp() + '.png', png2);
+          else window.alert('Image nahi ban payi.');
+        }, 'image/png');
+      }, 'image/png');
     }, function () { window.alert('Image nahi ban payi.'); });
   }
 
@@ -616,8 +640,8 @@
     function fail() { window.alert('PDF nahi ban payi.'); }
     img.onerror = function () { URL.revokeObjectURL(url); fail(); };
     img.onload = function () {
-      // sharpness: up to 2x, at most 16000 px on the long side and about 100 million pixels in all
-      var scale = Math.min(2, 16000 / Math.max(b.width, b.height), Math.sqrt(100000000 / (b.width * b.height)));
+      // ultra-high sharpness: up to 3x, at most 24000 px on the long side and ~180 million pixels across strips
+      var scale = Math.min(3, 24000 / Math.max(b.width, b.height), Math.sqrt(180000000 / (b.width * b.height)));
       var W = Math.max(1, Math.round(b.width * scale)), H = Math.max(1, Math.round(b.height * scale));
       var rowsPerStrip = Math.max(256, Math.floor(12000000 / W));      // one strip canvas stays under ~12 million pixels
       var strips = [], y0 = 0;
@@ -632,6 +656,8 @@
         var c = document.createElement('canvas');
         c.width = W; c.height = h;
         var g = c.getContext('2d');
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
         g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, h);
         var vy = H / b.height;
         g.drawImage(img, 0, y0 / vy, b.width, h / vy, 0, 0, W, h);
@@ -645,7 +671,7 @@
             next();
           };
           rd.readAsArrayBuffer(jpg);
-        }, 'image/jpeg', 0.86);
+        }, 'image/jpeg', 0.96);
       }
       next();
     };
