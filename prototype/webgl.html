@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VanshaaVali - WebGL prototype</title>
+<style>
+  body { margin: 0; background: #1b2a1b; font-family: system-ui, sans-serif; color: #eee; }
+  #bar { padding: 8px 12px; font-size: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  #bar a, #bar button { color: #fff; background: #3a5f2a; border: 0; border-radius: 6px; padding: 6px 10px; text-decoration: none; cursor: pointer; }
+  #msg { opacity: .8 }
+</style>
+</head>
+<body>
+<div id="bar"><b>WebGL prototype</b>
+  <a href="?n=17">17 log</a><a href="?n=57">57 log</a><a href="?n=120">120 log</a>
+  <button id="png">PNG</button><span id="msg">banava rahyo chu...</span></div>
+<div id="host"></div>
+<script src="../js/layout.js"></script>
+<script src="../js/assets.js"></script>
+<script src="../js/sample.js"></script>
+<script src="../js/tree-view.js"></script>
+<script src="../js/gl-tree.js"></script>
+<script>
+(function () {
+  var N = +(new URLSearchParams(location.search).get('n') || 57);
+  var names = ['સવજીદાદા','રાઘવજીદાદા','કલ્પેશભાઈ','લાલજીભાઈ','સાહિલ','તીર્થ','નિરવ','ઈશા','કૃષ્ણ','સચિન','ઉત્તમ','શીતલ','પ્રવીણભાઈ','અશોકભાઈ'];
+  var id = 1, people = [];
+  function add(parent, nm) { var p = { id: 'p' + id++, name: nm, parent: parent }; people.push(p); return p.id; }
+  var cur = add(null, 'જેરામદાદા');
+  ['ખોડાદાદા', 'ગોવિંદભાઈ', 'નારણદાદા'].forEach(function (nm) { cur = add(cur, nm); });
+  var seed = 11; function rnd() { return (seed = (seed * 16807) % 2147483647) / 2147483647; }
+  function grow(par, depth) {
+    if (depth > 5 || people.length >= N) return;
+    var k = depth === 0 ? 3 : (rnd() < 0.25 ? 0 : 1 + Math.floor(rnd() * 3));
+    for (var i = 0; i < k && people.length < N; i++) { var c = add(par, names[Math.floor(rnd() * names.length)]); grow(c, depth + 1); }
+  }
+  grow(cur, 0);
+  while (people.length < N) add(people[Math.floor(rnd() * people.length)].id, names[Math.floor(rnd() * names.length)]);
+  var t0 = performance.now();
+  var r = FT.TreeView.build({ title: 'Vanshaa Vali', people: people });
+  FT.glTree.render(r.geom, FT.assets, document.getElementById('host')).then(function (g) {
+    document.getElementById('msg').textContent = N + ' log, ' + r.geom.back.length + '+' + r.geom.front.length + ' patte, ' + Math.round(performance.now() - t0) + ' ms';
+    document.body.setAttribute('data-ready', '1');
+    document.getElementById('png').onclick = function () {
+      var a = document.createElement('a'); a.download = 'ped-webgl.png'; a.href = g.flatten().toDataURL('image/png'); a.click();
+    };
+    window.__g = g;
+  }).catch(function (e) { document.getElementById('msg').textContent = 'error: ' + e.message; console.error(e); document.body.setAttribute('data-ready', 'err'); });
+})();
+</script>
+</body>
+</html>

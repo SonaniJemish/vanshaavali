@@ -144,6 +144,10 @@
     var realLeaves = !!AS && n <= 500;      // very big trees keep the light flat leaves, so they stay fast
 
     var photo = !!(AS && AS.photo);
+
+    // Everything the WebGL renderer (js/gl-tree.js) needs: the same drawing as numbers instead of SVG text.
+    var G = { W: W, H: H, Yg: Yg, ox: ox, trunkW: trunkW, trunkTopW: trunkW * 0.7, limbs: [], twigs: [], back: [], front: [], crown: [], trunk: null, tags: [], scene: null, title: String(data.title || '') };
+    G.cur = G.back;
     function assetDefs() {
       var d = '';
       AS.leaves.forEach(function (L, i) { d += '<image id="ft-leaf' + (i + 1) + '" width="' + L.w + '" height="' + L.h + '" href="' + L.uri + '"/>'; });
@@ -161,6 +165,7 @@
       var L = AS.leaves[k];
       var s = (62 * sc / AS.leafLen).toFixed(3);               // about 62 px long at sc = 1
       var sx = rnd() < 0.5 ? -s : s;                           // mirror some leaves so they do not all look the same
+      G.cur.push({ x: x, y: y, rot: rotDeg, sc: sc, k: k, flip: sx < 0 });
       return '<use href="#ft-leaf' + (k + 1) + '" transform="translate(' + r1(x) + ' ' + r1(y) + ') rotate(' + Math.round(rotDeg + 90) +
         ') scale(' + sx + ' ' + s + ') translate(' + r1(-L.w / 2) + ' ' + r1(-L.h * 0.985) + ')"/>';
     }
@@ -255,9 +260,11 @@
 
     /** A twig with pointed leaves on both sides, ending in one leaf. */
     function sprig(sx, sy, ang, len, rnd, nL, sc) {
+      G.cur = G.front;
       var curve = (rnd() < 0.5 ? -1 : 1) * (0.2 + rnd() * 0.3);
       var ex = sx + Math.cos(ang) * len, ey = sy + Math.sin(ang) * len;
       var cx = sx + Math.cos(ang - curve) * len * 0.55, cy = sy + Math.sin(ang - curve) * len * 0.55;
+      G.twigs.push({ sx: sx, sy: sy, cx: cx, cy: cy, ex: ex, ey: ey });
       twigPaths.push('M' + r1(sx) + ' ' + r1(sy) + 'Q' + r1(cx) + ' ' + r1(cy) + ' ' + r1(ex) + ' ' + r1(ey));
       var side = rnd() < 0.5 ? 1 : -1;
       for (var i = 0; i < nL; i++) {
@@ -273,6 +280,7 @@
         sprigLeaves.push(leafAt(px, py, la * 180 / Math.PI, sc * (1.05 - t * 0.3) * (0.85 + rnd() * 0.3), rnd));
       }
       sprigLeaves.push(leafAt(ex, ey, Math.atan2(ey - cy, ex - cx) * 180 / Math.PI, sc * 0.92, rnd));
+      G.cur = G.back;
     }
 
     if (has) {
@@ -309,6 +317,7 @@
           wsHi.push(Math.max(1.4, wi * 0.2));
         }
         branchDark.push(ribbon(pts, ws));
+        G.limbs.push({ pts: pts, ws: ws, wm: wsMid, desc: q.desc });
         var midD = ribbon(pts, wsMid);
         if (AS && n <= 300) {
           // the bark grooves must run along the limb: turn the picture to the limb direction
@@ -441,6 +450,7 @@
         }
         blobs[0].r = a.r * (0.85 + ra() * 0.3);
         blobs.forEach(function (bo) {
+          G.crown.push({ x: bo.x, y: bo.y, r: bo.r * 1.08 });
           bd += '<circle cx="' + r1(bo.x) + '" cy="' + r1(bo.y) + '" r="' + r1(bo.r * 1.08) + '"/>';
           bm += '<circle cx="' + r1(bo.x + bo.r * 0.1) + '" cy="' + r1(bo.y - bo.r * 0.1) + '" r="' + r1(bo.r * 0.78) + '"/>';
           bl2 += '<circle cx="' + r1(bo.x + bo.r * 0.2) + '" cy="' + r1(bo.y - bo.r * 0.22) + '" r="' + r1(bo.r * 0.42) + '"/>';
@@ -546,6 +556,7 @@
         cen.push({ x: cx2, y: yy, hw: hw });
       }
       var topCapY = yt - wt * 0.2;
+      G.trunk = { cen: cen, wt: wt, wb: wb, topCapY: topCapY };
       var trunkD = 'M' + tl.join('L') + 'Q' + r1(ox + sway(1)) + ' ' + r1(topCapY) + ' ' + tr[SM] + 'L' + tr.slice().reverse().join('L') + 'Z';
 
       var trunk = [];
@@ -670,6 +681,7 @@
       var scH = scW * AS.scene.h / AS.scene.w;
       var scBottom = Yg + 38;
       out.push('<ellipse cx="' + r1(scLeft + scW * 0.5) + '" cy="' + r1(scBottom - scH * 0.03) + '" rx="' + r1(scW * 0.55) + '" ry="' + r1(scH * 0.09) + '" fill="url(#ft-gshadow)"/>');
+      G.scene = { x: scLeft, y: scBottom - scH, w: scW, h: scH, bottom: scBottom };
       out.push('<image x="' + r1(scLeft) + '" y="' + r1(scBottom - scH) + '" width="' + r1(scW) + '" height="' + r1(scH) + '" href="' + AS.scene.uri + '"/>');
     }
 
@@ -696,6 +708,7 @@
       var q = P[p.id];
       var tw = q.w, tx = q.x - tw / 2, ty = q.y - TAGH / 2;
       var label = p.wife ? (p.name + ' & ' + p.wife) : p.name;
+      G.tags.push({ x: q.x, y: q.y, w: tw, rot: q.rot || 0, label: label });
       var tr2 = q.rot ? ' transform="rotate(' + r1(q.rot) + ' ' + r1(q.x) + ' ' + r1(q.y) + ')"' : '';
       tags.push('<g' + tr2 + '><rect x="' + r1(tx + 2) + '" y="' + r1(ty + 3) + '" width="' + tw + '" height="' + TAGH + '" rx="11" fill="#000" opacity="0.16"/>' +
         '<rect x="' + r1(tx) + '" y="' + r1(ty) + '" width="' + tw + '" height="' + TAGH + '" rx="11" fill="#f7e9c6" stroke="#6b4a28" stroke-width="1.8"/>' +
@@ -759,7 +772,7 @@
     }
 
     out.push('</svg>');
-    return { svg: out.join(''), width: W, height: H };
+    return { svg: out.join(''), width: W, height: H, geom: G };
   }
 
   return { build: build };
