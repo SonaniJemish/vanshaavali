@@ -21,8 +21,13 @@
 
   var FT = (typeof self !== 'undefined' ? self : globalThis).FT;
   var FONT_ATTR = 'Noto Sans Gujarati, Nirmala UI, Shruti, Lohit Gujarati, Segoe UI, sans-serif';
-  // olive-yellow, light green, mid green, deep green (like the reference drawing)
+  // rich dark green palette matching the original tree crown
   var LEAF_COLORS = ['#d4ca4b', '#c5c244', '#aac24b', '#8db646', '#72a841', '#5b9439', '#487f33'];
+  var GH_SHADOW = ['#142a16', '#1c381e', '#254723'];
+  var GH_MID_DARK = ['#2a4f20', '#335d27', '#3f6d2d'];
+  var GH_MID = ['#487533', '#528238', '#5b9439'];
+  var GH_HI = ['#679637', '#72a841', '#7aa044'];
+  var GH_BOUNCE = '#2f5629';
   var LEAF_LINE = '#3f5a24';
   var WOOD = '#9b7548', WOOD_LIGHT = '#cfa56f', WOOD_DARK = '#3b2a1a';
 
@@ -84,6 +89,51 @@
   function leafUse(x, y, rotDeg, sc, fill) {
     return '<use href="#ft-lf" xlink:href="#ft-lf" transform="translate(' + r1(x) + ' ' + r1(y) +
       ') rotate(' + Math.round(rotDeg) + ') scale(' + r1(sc) + ')" fill="' + fill + '"/>';
+  }
+
+  function brushUse(x, y, rotDeg, sx, sy, idx, fill, op) {
+    return '<use href="#ft-br' + idx + '" transform="translate(' + r1(x) + ' ' + r1(y) +
+      ') rotate(' + Math.round(rotDeg) + ') scale(' + r1(sx) + ' ' + r1(sy) + ')" fill="' + fill + '"' +
+      (op ? ' opacity="' + op + '"' : '') + '/>';
+  }
+
+  /** 4 leafy-spray brush symbols: delicate branching stems + overlapping pointed almond leaves. */
+  function buildBrushDefs() {
+    var defs = '<path id="ft-blf" d="M0 0C5 -5.5 14 -5.5 22 0C14 5.5 5 5.5 0 0Z"/>';
+    var baseAngles = [-1.9, -1.35, -0.85, -2.35];
+    for (var b = 0; b < 4; b++) {
+      var rb = rng(hash('br' + b));
+      var g = '<g id="ft-br' + b + '">';
+      var shoots = 3 + (b % 2);
+      for (var s = 0; s < shoots; s++) {
+        var sa = baseAngles[b] + (s - (shoots - 1) / 2) * (0.72 + rb() * 0.25) + (rb() - 0.5) * 0.35;
+        var slen = 36 + rb() * 18;
+        var sx0 = (rb() - 0.5) * 8, sy0 = (rb() - 0.5) * 8;
+        var ex = sx0 + Math.cos(sa) * slen, ey = sy0 + Math.sin(sa) * slen;
+        var mx = (sx0 + ex) * 0.5 + (rb() - 0.5) * 10, my = (sy0 + ey) * 0.5 + (rb() - 0.5) * 10;
+        var nx = -Math.sin(sa) * 0.7, ny = Math.cos(sa) * 0.7;
+        g += '<path d="M' + r1(sx0 - nx) + ' ' + r1(sy0 - ny) + 'Q' + r1(mx) + ' ' + r1(my) + ' ' + r1(ex) + ' ' + r1(ey) +
+          'Q' + r1(mx + nx) + ' ' + r1(my + ny) + ' ' + r1(sx0 + nx) + ' ' + r1(sy0 + ny) + 'Z" opacity="0.72"/>';
+        var pairs = 4 + Math.floor(rb() * 2);
+        for (var p = 0; p < pairs; p++) {
+          var t = 0.2 + 0.76 * p / pairs;
+          var u = 1 - t;
+          var px = u * u * sx0 + 2 * u * t * mx + t * t * ex;
+          var py = u * u * sy0 + 2 * u * t * my + t * t * ey;
+          var tang = Math.atan2(ey - sy0, ex - sx0);
+          var side = (p % 2 ? 1 : -1) * (0.48 + rb() * 0.42);
+          var lsc = (0.68 + rb() * 0.52) * (1.05 - t * 0.25);
+          var lop = (0.74 + rb() * 0.24).toFixed(2);
+          g += '<use href="#ft-blf" transform="translate(' + r1(px) + ' ' + r1(py) + ') rotate(' +
+            Math.round((tang + side) * 180 / Math.PI) + ') scale(' + r1(lsc) + ')" opacity="' + lop + '"/>';
+        }
+        g += '<use href="#ft-blf" transform="translate(' + r1(ex) + ' ' + r1(ey) + ') rotate(' +
+          Math.round(sa * 180 / Math.PI) + ') scale(' + r1(0.7 + rb() * 0.25) + ')" opacity="0.92"/>';
+      }
+      g += '</g>';
+      defs += g;
+    }
+    return defs;
   }
 
   function cloud(cx, cy, s) {
@@ -186,7 +236,17 @@
       '<radialGradient id="ft-shade" cx="0.5" cy="0.45" r="0.62"><stop offset="0" stop-color="#0a2a08" stop-opacity="0"/><stop offset="0.62" stop-color="#0a2a08" stop-opacity="0"/><stop offset="1" stop-color="#0a2a08" stop-opacity="0.6"/></radialGradient>' +
       '<radialGradient id="ft-bl" cx="0.55" cy="0.4" r="0.7"><stop offset="0" stop-color="#bcc658"/><stop offset="0.7" stop-color="#a2b94b"/><stop offset="1" stop-color="#88aa45" stop-opacity="0.5"/></radialGradient>' +
       (AS ? assetDefs() : '') +
+      '<linearGradient id="ft-bg-hi" x1="0.08" y1="0.08" x2="0.92" y2="0.92">' +
+        '<stop offset="0" stop-color="#68983b"/><stop offset="0.48" stop-color="#3d6829"/><stop offset="1" stop-color="#183119"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="ft-bg-mid" x1="0.08" y1="0.08" x2="0.92" y2="0.92">' +
+        '<stop offset="0" stop-color="#4f7d32"/><stop offset="0.5" stop-color="#2f5724"/><stop offset="1" stop-color="#132815"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="ft-bg-shd" x1="0.08" y1="0.08" x2="0.92" y2="0.92">' +
+        '<stop offset="0" stop-color="#2b4e21"/><stop offset="0.55" stop-color="#1b361a"/><stop offset="1" stop-color="#0e2011"/>' +
+      '</linearGradient>' +
       '<g id="ft-lf"><path d="M0 0C7 -12 28 -14 50 0C28 14 7 12 0 0Z"/><path d="M3 0L42 0" fill="none" stroke="' + LEAF_LINE + '" stroke-width="1" stroke-opacity="0.6"/></g>' +
+      buildBrushDefs() +
       '</defs>');
 
     /* ---------- background ---------- */
@@ -249,10 +309,10 @@
     var limbTex = [], barkShared = [];      // limbs that get the bark picture: {d, a}
     var anchors = [];                       // places where foliage grows: {x, y, r, leaves}
     var nodeLeaves = Math.max(5, Math.min(20, Math.round(20 - n * 0.05)));
-    var maxMid = n > 600 ? 0 : (n > 150 ? 2 : 6);
+    var maxMid = n > 600 ? 0 : (n > 150 ? 2 : 4);
     var sprigTip = n > 500 ? 1 : (n > 200 ? 2 : 3);
     var sprigAlong = n > 500 ? 0 : (n > 60 ? 1 : 2);
-    var subBlobs = n > 400 ? 0 : (n > 150 ? 1 : 3);
+    var subBlobs = n > 400 ? 0 : (n > 150 ? 1 : 2);
     var trunkTopW = trunkW * 0.7;           // ONE value: width of the trunk top = start width of every limb that leaves it
     var forkW0 = 0;                       // total thickness of the limbs that leave the trunk top
 
@@ -268,7 +328,7 @@
       twigPaths.push('M' + r1(sx) + ' ' + r1(sy) + 'Q' + r1(cx) + ' ' + r1(cy) + ' ' + r1(ex) + ' ' + r1(ey));
       var side = rnd() < 0.5 ? 1 : -1;
       for (var i = 0; i < nL; i++) {
-        var t = 0.22 + 0.78 * i / nL;
+        var t = 0.28 + 0.68 * i / nL;
         var u = 1 - t;
         var px = u * u * sx + 2 * u * t * cx + t * t * ex;
         var py = u * u * sy + 2 * u * t * cy + t * t * ey;
@@ -277,9 +337,12 @@
         var a = Math.atan2(dy, dx);
         side = -side;
         var la = a + side * (0.62 + rnd() * 0.4);
-        sprigLeaves.push(leafAt(px, py, la * 180 / Math.PI, sc * (1.05 - t * 0.3) * (0.85 + rnd() * 0.3), rnd));
+        var cs = sc * (0.36 - t * 0.08) * (0.85 + rnd() * 0.3);
+        var grad = rnd() < 0.45 ? 'url(#ft-bg-hi)' : 'url(#ft-bg-mid)';
+        sprigLeaves.push(brushUse(px, py, (rnd() - 0.5) * 60, cs, cs * (0.85 + rnd() * 0.25), Math.floor(rnd() * 4), grad));
       }
-      sprigLeaves.push(leafAt(ex, ey, Math.atan2(ey - cy, ex - cx) * 180 / Math.PI, sc * 0.92, rnd));
+      var tipS = sc * 0.42;
+      sprigLeaves.push(brushUse(ex, ey, (rnd() - 0.5) * 45, tipS, tipS * 0.9, Math.floor(rnd() * 4), 'url(#ft-bg-hi)'));
       G.cur = G.back;
     }
 
@@ -371,27 +434,29 @@
           sprig(tpnt.x, tpnt.y, base + (rnd() < 0.5 ? -1 : 1) * (0.8 + rnd() * 0.5), 44 + rnd() * 36, rnd, 3, 0.85);
         }
 
-        // canopy along the branch and at its end
-        var steps = Math.min(maxMid, Math.floor(d / 110));
+        // ~85% lush branch-anchored foliage with ~15% natural sky-holes
+        var steps = Math.min(maxMid, Math.floor(d / 120));
         for (var s = 1; s <= steps; s++) {
-          var pt = bez(p0, c1, c2, p3, s / (steps + 1));
-          anchors.push({ x: pt.x, y: pt.y, r: 72 + rnd() * 34, leaves: Math.round(nodeLeaves * 0.5) });
+          var bt = 0.25 + 0.65 * s / (steps + 1);
+          var pt = bez(p0, c1, c2, p3, bt);
+          anchors.push({ x: pt.x, y: pt.y, r: 62 + rnd() * 28, leaves: Math.round(nodeLeaves * 0.48) });
         }
-        anchors.push({ x: q.x, y: q.y, r: 100 + rnd() * 40, leaves: nodeLeaves });
+        var endR = q.desc === 0 ? (92 + rnd() * 36) : (74 + rnd() * 28);
+        anchors.push({ x: q.x, y: q.y, r: endR, leaves: nodeLeaves });
       });
 
-      /* ---- make the crown lopsided: some sides grow big, some stay small (not a round dome) ---- */
+      /* ---- gentle organic variation on branch-cluster sizes ---- */
       var cnR = rng(hash('crown-lop')), cp1 = cnR() * 6.28, cp2 = cnR() * 6.28, cp3 = cnR() * 6.28, cp4 = cnR() * 6.28;
       var crownNoise = function (ang) {   // 0 .. 1, changes smoothly with the direction
         return 0.5 + 0.5 * (0.45 * Math.sin(ang + cp1) + 0.3 * Math.sin(2 * ang + cp2) + 0.2 * Math.sin(3.7 * ang + cp3) + 0.15 * Math.sin(6.3 * ang + cp4)) / 1.1;
       };
       anchors.forEach(function (an0) {
         var ca = Math.atan2(an0.x - C.x, C.y - an0.y);
-        an0.r *= 0.55 + 0.95 * crownNoise(ca);
-        an0.leaves = Math.round(an0.leaves * (0.7 + 0.6 * crownNoise(ca)));
+        an0.r *= 0.64 + 0.72 * crownNoise(ca);
+        an0.leaves = Math.round(an0.leaves * (0.7 + 0.55 * crownNoise(ca)));
       });
 
-      /* ---- fill empty holes inside the crown so the canopy is one full dome ---- */
+      /* ---- fill interior crown to ~93% while leaving ~7% natural sky-holes ---- */
       if (n <= 400) {
         var Rmax = 0, maxA = 0;
         people.forEach(function (pp) {
@@ -410,27 +475,26 @@
             if (!list) continue;
             for (var i = 0; i < list.length; i++) {
               var ddx = list[i].x - x, ddy = list[i].y - y;
-              if (ddx * ddx + ddy * ddy < list[i].r * list[i].r * 0.7) return true;
+              if (ddx * ddx + ddy * ddy < list[i].r * list[i].r * 0.72) return true;
             }
           }
           return false;
         };
         var added = 0;
-        // the outer edge of the crown wanders in and out (not a clean circle): a smooth random wave over the angle
         var edgeR = rng(hash('crown-edge')), ph1 = edgeR() * 6.28, ph2 = edgeR() * 6.28, ph3 = edgeR() * 6.28, holeR = rng(hash('crown-holes'));
         var edgeAt = function (ang) {
-          var w = 0.5 * Math.sin(ang * 3 + ph1) + 0.3 * Math.sin(ang * 5.3 + ph2) + 0.2 * Math.sin(ang * 8.1 + ph3);   // -1 .. 1
+          var w = 0.5 * Math.sin(ang * 3 + ph1) + 0.3 * Math.sin(ang * 5.3 + ph2) + 0.2 * Math.sin(ang * 8.1 + ph3);
           return Rmax * (0.55 + 0.4 * crownNoise(ang) + 0.1 * w);
         };
-        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < 600; gy += 64) {
-          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < 600; gx += 64) {
+        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < 420; gy += 72) {
+          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < 420; gx += 72) {
             var pr = Math.sqrt((gx - C.x) * (gx - C.x) + (gy - C.y) * (gy - C.y));
             var gAng = Math.atan2(gx - C.x, C.y - gy);
-            if (pr < Rmax * 0.16 || pr > edgeAt(gAng)) continue;
+            if (pr < Rmax * 0.18 || pr > edgeAt(gAng)) continue;
             if (Math.abs(gAng) > maxA) continue;
             if (covered(gx, gy)) continue;
-            if (pr > Rmax * 0.6 && holeR() < 0.2) continue;          // a few missing lumps near the edge
-            var fa = { x: gx + (holeR() - 0.5) * 44, y: gy + (holeR() - 0.5) * 44, r: 62 + holeR() * 44, leaves: Math.round(nodeLeaves * 0.4) };
+            if (holeR() < (pr > Rmax * 0.6 ? 0.3 : 0.15)) continue;
+            var fa = { x: gx + (holeR() - 0.5) * 40, y: gy + (holeR() - 0.5) * 40, r: 56 + holeR() * 32, leaves: Math.round(nodeLeaves * 0.4) };
             anchors.push(fa);
             var fk = gkey(gx, gy);
             (grid[fk] = grid[fk] || []).push(fa);
@@ -439,103 +503,117 @@
         }
       }
 
-      /* ---- soft olive canopy: dark base, mid tone, light patches (all BEHIND the limbs) ---- */
-      var bd = '', bm = '', bl2 = '';
-      anchors.forEach(function (a, i) {
-        var ra = rng(hash('b' + i));
-        var blobs = [{ x: a.x, y: a.y, r: a.r }];
-        for (var sb = 0; sb < subBlobs; sb++) {
-          var an = ra() * Math.PI * 2;
-          blobs.push({ x: a.x + Math.cos(an) * a.r * 0.72, y: a.y + Math.sin(an) * a.r * 0.6, r: a.r * (0.32 + ra() * 0.5) });
-        }
-        blobs[0].r = a.r * (0.85 + ra() * 0.3);
-        blobs.forEach(function (bo) {
-          G.crown.push({ x: bo.x, y: bo.y, r: bo.r * 1.08 });
-          bd += '<circle cx="' + r1(bo.x) + '" cy="' + r1(bo.y) + '" r="' + r1(bo.r * 1.08) + '"/>';
-          bm += '<circle cx="' + r1(bo.x + bo.r * 0.1) + '" cy="' + r1(bo.y - bo.r * 0.1) + '" r="' + r1(bo.r * 0.78) + '"/>';
-          bl2 += '<circle cx="' + r1(bo.x + bo.r * 0.2) + '" cy="' + r1(bo.y - bo.r * 0.22) + '" r="' + r1(bo.r * 0.42) + '"/>';
-        });
+      /* ---- leafy-spray brush canopy (shadow -> bounce -> midtone -> sunlit highlight, behind limbs) ---- */
+      var cx0 = 1e9, cx1 = -1e9, cy0 = 1e9, cy1 = -1e9;
+      anchors.forEach(function (a) {
+        cx0 = Math.min(cx0, a.x - a.r); cx1 = Math.max(cx1, a.x + a.r);
+        cy0 = Math.min(cy0, a.y - a.r); cy1 = Math.max(cy1, a.y + a.r);
       });
-      if (photo) {
-        // the crown is a real foliage photo seen through the circles (same picture everywhere, so it flows from one circle to the next);
-        // a soft shade at the circle edges and a few sunny patches give it depth
-        out.push('<defs><g id="ft-crown">' + bd + '</g><g id="ft-crownL">' + bl2 + '</g></defs>');
-        out.push('<use href="#ft-crown" fill="#2a4f20"/>');
-        out.push('<use href="#ft-crown" fill="url(#ft-folP)" opacity="0.42"/>');
-        out.push('<use href="#ft-crown" fill="url(#ft-shade)" opacity="0.5"/>');
-        out.push('<use href="#ft-crownL" fill="url(#ft-bl)" opacity="0.1"/>');
-        // one big light over the whole crown: sun from the upper left (like the sky photo), shade lower right
-        var cx0 = 1e9, cx1 = -1e9, cy0 = 1e9, cy1 = -1e9;
-        anchors.forEach(function (a) { cx0 = Math.min(cx0, a.x - a.r); cx1 = Math.max(cx1, a.x + a.r); cy0 = Math.min(cy0, a.y - a.r); cy1 = Math.max(cy1, a.y + a.r); });
-        out.push('<defs><linearGradient id="ft-sun" gradientUnits="userSpaceOnUse" x1="' + r1(cx0) + '" y1="' + r1(cy0) + '" x2="' + r1(cx1) + '" y2="' + r1(cy1) + '">' +
-          '<stop offset="0" stop-color="#fff2b0" stop-opacity="0.2"/><stop offset="0.45" stop-color="#fff2b0" stop-opacity="0"/>' +
-          '<stop offset="1" stop-color="#0c2a0c" stop-opacity="0.42"/></linearGradient></defs>');
-        // painted ONCE over the joined crown shape (a clip path), so overlapping circles do not add up to a grey haze
-        out.push('<defs><clipPath id="ft-crownclip">' + bd + '</clipPath></defs>');
-        out.push('<rect x="' + r1(cx0) + '" y="' + r1(cy0) + '" width="' + r1(cx1 - cx0) + '" height="' + r1(cy1 - cy0) + '" fill="url(#ft-sun)" clip-path="url(#ft-crownclip)"/>');
-      } else {
-        out.push('<g fill="url(#ft-bd)">' + bd + '</g>');
-        out.push('<g fill="url(#ft-bm)" opacity="0.92">' + bm + '</g>');
-        out.push('<g fill="url(#ft-bl)" opacity="0.7">' + bl2 + '</g>');
+      var crownCx = (cx0 + cx1) * 0.5, crownCy = (cy0 + cy1) * 0.5;
+      var crownRx = Math.max(1, (cx1 - cx0) * 0.5), crownRy = Math.max(1, (cy1 - cy0) * 0.5);
+      function sunAt(px, py) {
+        var nx = (px - crownCx) / crownRx, ny = (py - crownCy) / crownRy;
+        return clamp(0.54 - 0.48 * nx - 0.58 * ny, 0, 1);
       }
 
-      /* ---- loose leaves scattered on the canopy (behind the limbs) ---- */
-      var LEAF_DENSITY = 0.36;               // about 36% of the leaves (target 30-46%)
-      var leaves = [];
-      var leafBudget = 2600;                 // real leaves are pictures: keep their number small so phones stay fast
-      var leafScale = 1;
-      if (photo) {
-        var wantLeaves = 0;
-        anchors.forEach(function (a) { wantLeaves += Math.ceil(a.leaves * 0.35 * LEAF_DENSITY); });
-        leafScale = wantLeaves > leafBudget ? leafBudget / wantLeaves : 1;
-      }
+      var ghShadow = [], ghBounce = [], ghMid = [], ghHi = [];
       anchors.forEach(function (a, i) {
-        var rl = rng(hash('l' + i));
-        if (photo) {
-          if (!realLeaves) return;           // big trees: the foliage picture alone is the crown
-          var cnt = Math.round(Math.ceil(a.leaves * 0.35 * LEAF_DENSITY) * leafScale);
-          for (var j2 = 0; j2 < cnt; j2++) {
-            var ang2 = rl() * Math.PI * 2;
-            var rad2 = a.r * (0.5 + rl() * 0.7);          // most leaves sit near the rim, so the crown edge is leafy
-            leaves.push(leafAt(a.x + Math.cos(ang2) * rad2 * 1.25, a.y + Math.sin(ang2) * rad2 * 0.95 - 4, rl() * 360, 0.75 + rl() * 0.7, rl));
+        var ra = rng(hash('b' + i));
+        var blobs = [{ x: a.x, y: a.y, r: a.r * (0.9 + ra() * 0.25) }];
+        for (var sb = 0; sb < subBlobs; sb++) {
+          var an = ra() * Math.PI * 2;
+          blobs.push({ x: a.x + Math.cos(an) * a.r * 0.68, y: a.y + Math.sin(an) * a.r * 0.58, r: a.r * (0.42 + ra() * 0.42) });
+        }
+        blobs.forEach(function (bo) {
+          G.crown.push({ x: bo.x, y: bo.y, r: bo.r * 1.08 });
+          var sun = sunAt(bo.x, bo.y);
+          var baseS = bo.r / 42;
+          var flip = ra() < 0.5 ? -1 : 1;
+
+          // 1. Deep shadow sprays (lower-right & crevices, gradient shaded)
+          for (var sc0 = 0; sc0 < 2; sc0++) {
+            ghShadow.push(brushUse(
+              bo.x + bo.r * (0.06 + (ra() - 0.5) * 0.22), bo.y + bo.r * (0.1 + (ra() - 0.5) * 0.2),
+              (ra() - 0.5) * 60, baseS * (1.02 + ra() * 0.2), baseS * (0.92 + ra() * 0.18),
+              Math.floor(ra() * 4), 'url(#ft-bg-shd)'
+            ));
           }
-          return;
-        }
-        for (var j = 0; j < a.leaves * LEAF_DENSITY; j++) {
-          var ang = rl() * Math.PI * 2;
-          var rad = Math.sqrt(rl()) * a.r * 1.1;
-          leaves.push(leafUse(a.x + Math.cos(ang) * rad * 1.3, a.y + Math.sin(ang) * rad * 1.0 - 4, rl() * 360, 0.7 + rl() * 0.6, leafColor(rl)));
-        }
-      });
-      if (photo && realLeaves) {
-        var rc = 120, rg = {};
-        anchors.forEach(function (a) { var k = Math.floor(a.x / rc) + ',' + Math.floor(a.y / rc); (rg[k] = rg[k] || []).push(a); });
-        var insideOther = function (x, y, self) {
-          var cx = Math.floor(x / rc), cy = Math.floor(y / rc);
-          for (var dx = -2; dx <= 2; dx++) for (var dy = -2; dy <= 2; dy++) {
-            var list = rg[(cx + dx) + ',' + (cy + dy)];
-            if (!list) continue;
-            for (var q2 = 0; q2 < list.length; q2++) {
-              if (list[q2] === self) continue;
-              var ex = list[q2].x - x, ey = list[q2].y - y;
-              if (ex * ex + ey * ey < list[q2].r * list[q2].r * 0.85) return true;
+
+          // Subtle bounce light on shaded underside
+          if (sun < 0.34 && ra() < 0.65) {
+            ghBounce.push(brushUse(
+              bo.x + bo.r * 0.14, bo.y + bo.r * 0.22,
+              (ra() - 0.5) * 50, baseS * 0.72, baseS * 0.6,
+              Math.floor(ra() * 4), GH_BOUNCE, 0.45
+            ));
+          }
+
+          // 2. Mid-tone dark-green sprays (gradient shaded from upper-left to lower-right)
+          var midCount = bo.r > 48 ? 2 : 1;
+          for (var mc = 0; mc < midCount; mc++) {
+            var mOff = mc === 0 ? -0.06 : 0.12;
+            var mx = bo.x + bo.r * (mOff + (ra() - 0.5) * 0.24);
+            var my = bo.y + bo.r * (-0.08 + (ra() - 0.5) * 0.24);
+            var mSun = sunAt(mx, my);
+            var mGrad = mSun < 0.36 ? 'url(#ft-bg-shd)' : 'url(#ft-bg-mid)';
+            var mScale = baseS * (0.78 + ra() * 0.22);
+            ghMid.push(brushUse(
+              mx, my, (ra() - 0.5) * 65, mScale, mScale * 0.92,
+              Math.floor(ra() * 4), mGrad
+            ));
+          }
+
+          // 3. Sunlit dark-olive sprays on upper-left faces
+          if (sun > 0.26) {
+            var hiCount = sun > 0.65 ? 2 : 1;
+            for (var hc = 0; hc < hiCount; hc++) {
+              var hx = bo.x - bo.r * (0.14 + ra() * 0.2) + (ra() - 0.5) * bo.r * 0.22;
+              var hy = bo.y - bo.r * (0.16 + ra() * 0.2) + (ra() - 0.5) * bo.r * 0.2;
+              var hScale = baseS * (0.48 + sun * 0.24 + ra() * 0.16);
+              ghHi.push(brushUse(
+                hx, hy, (ra() - 0.5) * 60, hScale, hScale * 0.88,
+                Math.floor(ra() * 4), 'url(#ft-bg-hi)'
+              ));
             }
           }
-          return false;
-        };
-        anchors.forEach(function (a, i) {
-          var rr = rng(hash('r' + i));
-          var cnt = Math.ceil(a.r / 11 * LEAF_DENSITY);
-          for (var k = 0; k < cnt; k++) {
-            var an = rr() * Math.PI * 2;
-            var px = a.x + Math.cos(an) * a.r * 1.04, py = a.y + Math.sin(an) * a.r * 1.0;
-            if (insideOther(px, py, a)) continue;
-            leaves.push(leafAt(px, py, an * 180 / Math.PI + (rr() - 0.5) * 80, 0.95 + rr() * 0.6, rr));
-          }
         });
+      });
+
+      /* ---- airy outer-rim brush sprays (natural leafy crown edge) ---- */
+      var rc = 120, rg = {};
+      anchors.forEach(function (a) { var k = Math.floor(a.x / rc) + ',' + Math.floor(a.y / rc); (rg[k] = rg[k] || []).push(a); });
+      var insideOther = function (x, y, self) {
+        var cx = Math.floor(x / rc), cy = Math.floor(y / rc);
+        for (var dx = -2; dx <= 2; dx++) for (var dy = -2; dy <= 2; dy++) {
+          var list = rg[(cx + dx) + ',' + (cy + dy)];
+          if (!list) continue;
+          for (var q2 = 0; q2 < list.length; q2++) {
+            if (list[q2] === self) continue;
+            var ex = list[q2].x - x, ey = list[q2].y - y;
+            if (ex * ex + ey * ey < list[q2].r * list[q2].r * 0.82) return true;
+          }
+        }
+        return false;
+      };
+      var rimBudget = 1600, rimStep = anchors.length > 260 ? 2 : 1;
+      for (var ri2 = 0; ri2 < anchors.length && ghHi.length + ghMid.length < rimBudget * 2; ri2 += rimStep) {
+        var aRim = anchors[ri2];
+        var rr = rng(hash('r' + ri2));
+        var cnt = Math.min(6, Math.ceil(aRim.r / 20));
+        for (var k = 0; k < cnt; k++) {
+          var an = rr() * Math.PI * 2;
+          var px = aRim.x + Math.cos(an) * aRim.r * (0.9 + rr() * 0.24);
+          var py = aRim.y + Math.sin(an) * aRim.r * (0.86 + rr() * 0.22);
+          if (insideOther(px, py, aRim)) continue;
+          var rSun = sunAt(px, py);
+          var rScale = 0.36 + rr() * 0.26;
+          var rGrad = rSun > 0.6 ? 'url(#ft-bg-hi)' : (rSun > 0.3 ? 'url(#ft-bg-mid)' : 'url(#ft-bg-shd)');
+          var targetArr = rSun > 0.6 ? ghHi : ghMid;
+          targetArr.push(brushUse(px, py, (rr() - 0.5) * 65, rScale, rScale * 0.9, Math.floor(rr() * 4), rGrad));
+        }
       }
-      out.push(photo ? '<g>' + leaves.join('') + '</g>' :
-        '<g stroke="' + LEAF_LINE + '" stroke-width="1.2" stroke-opacity="0.75">' + leaves.join('') + '</g>');
+
+      out.push('<g>' + ghShadow.join('') + ghBounce.join('') + ghMid.join('') + ghHi.join('') + '</g>');
 
       /* ---- trunk: flared foot, slight sway, tapering up to the fork ---- */
       var wb = trunkW, fl = trunkW * 0.34;
@@ -647,8 +725,7 @@
         out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="' + WOOD_DARK + '" stroke-width="4.4" stroke-linecap="round"/>');
         out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="#a07a4e" stroke-width="2.4" stroke-linecap="round"/>');
       }
-      out.push(photo ? '<g>' + sprigLeaves.join('') + '</g>' :
-        '<g stroke="' + LEAF_LINE + '" stroke-width="1.2" stroke-opacity="0.85">' + sprigLeaves.join('') + '</g>');
+      out.push('<g>' + sprigLeaves.join('') + '</g>');
     }
 
     /* ---------- ground: soft grass only ---------- */

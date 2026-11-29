@@ -172,6 +172,15 @@
     forkChildren.forEach(function (c) { leafCount += c.leaves; });
     var maxA = Math.min(o.maxAngleDeg, 40 + 12 * leafCount) * Math.PI / 180;
 
+    // Deterministic per-node 0..1 pseudo-random helper so organic placement is stable across renders
+    function nodeRand(str) {
+      var h = 2166136261 >>> 0;
+      for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+      h = Math.imul(h ^ (h >>> 15), h | 1) >>> 0;
+      h ^= h + Math.imul(h ^ (h >>> 7), h | 61);
+      return ((h ^ (h >>> 14)) >>> 0) / 4294967296;
+    }
+
     var items = [];
     var byRing = [];
     function assign(nodes, a0, a1, ring, parentId) {
@@ -180,6 +189,7 @@
       var at = a0;
       nodes.forEach(function (nd) {
         var span = (a1 - a0) * nd.wt / total;
+        nd.span = span;
         nd.angle = at + span / 2;
         nd.ring = ring;
         nd.parentId = parentId;
@@ -191,6 +201,15 @@
       });
     }
     assign(forkChildren, -maxA, maxA, 1, forkNode ? forkNode.id : null);
+
+    // Break rigid concentric rings and uniform spokes for real crowns (keep tiny symmetric test trees exact)
+    var organic = items.length > 4;
+    if (organic) {
+      items.forEach(function (nd) {
+        var aj = (nodeRand(nd.id + ':a') - 0.5) * nd.span * 0.18;
+        nd.angle += aj;
+      });
+    }
 
     // radius of every ring: big enough that neighbours on the ring do not touch
     var R = [0];
@@ -210,11 +229,39 @@
       R[k] = Math.max(R[k - 1] + o.ringMin, need);
     }
 
+    // Give each node its own organic radius while guaranteeing a visible branch from its parent
+    function assignRadii(nodes, parentNd) {
+      nodes.forEach(function (nd) {
+        var base = R[nd.ring];
+        if (organic) {
+          var minR = parentNd
+            ? parentNd.r + Math.max(o.ringMin * 0.98, 138)
+            : Math.max(R[1] * 0.94, o.ringMin * 1.15);
+          var spread = nd.children.length ? o.ringMin * 0.55 : o.ringMin * 0.95;
+          var jitter = (nodeRand(nd.id + ':r') - 0.25) * spread;
+          nd.r = Math.max(minR, base + jitter);
+
+          // Ensure 2D distance between parent tag and child tag leaves a clear visible limb
+          var px = parentNd ? parentNd.r * Math.sin(parentNd.angle) : 0;
+          var py = parentNd ? parentNd.r * Math.cos(parentNd.angle) : 0;
+          var minDist = parentNd ? Math.max(145, (parentNd.w + nd.w) * 0.26 + 96) : Math.max(160, nd.w * 0.4 + 115);
+          var dx = nd.r * Math.sin(nd.angle) - px;
+          var dy = nd.r * Math.cos(nd.angle) - py;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < minDist) nd.r += (minDist - dist);
+        } else {
+          nd.r = base;
+        }
+        assignRadii(nd.children, nd);
+      });
+    }
+    assignRadii(forkChildren, null);
+
     function place(scale) {
       var arr = [];
       chain.forEach(function (nd, i) { arr.push({ nd: nd, x: 0, y: (i + 1) * o.chainStep }); });
       items.forEach(function (nd) {
-        var r = R[nd.ring] * scale;
+        var r = nd.r * scale;
         arr.push({ nd: nd, x: r * Math.sin(nd.angle), y: centerY + r * Math.cos(nd.angle) });
       });
       return arr;
