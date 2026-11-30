@@ -48,7 +48,7 @@ const assets = {
   leaves: leaves,                      // each leaf: tip up, stalk at the bottom centre
   leafLen: 190,                        // height of a leaf picture in pixels
   leafBrush: fs.existsSync(leafBrushPath) ? png(leafBrushPath) : null,
-  bark: bark.uri, barkSize: bark.w, barkScale: 0.42,
+  bark: bark.uri, barkSize: bark.w, barkScale: 0.27,
   foliage: foliage.uri, foliageSize: foliage.w, foliageScale: 0.9,
   bg: { uri: bg.uri, w: bg.w, h: bg.h, meadowTop: 0.64, topColor: '#3891df' },
   scene: { uri: kWebp, w: kSize.w, h: kSize.h }          // Krishna playing the flute, with cows (sits right of the trunk)
