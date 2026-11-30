@@ -201,12 +201,24 @@
     function assetDefs() {
       var d = '';
       AS.leaves.forEach(function (L, i) { d += '<image id="ft-leaf' + (i + 1) + '" width="' + L.w + '" height="' + L.h + '" href="' + L.uri + '"/>'; });
+      if (AS.leafBrush) d += '<image id="ft-lbrush" width="' + AS.leafBrush.w + '" height="' + AS.leafBrush.h + '" href="' + AS.leafBrush.uri + '"/>';
       d += '<image id="ft-barkimg" width="' + AS.barkSize + '" height="' + AS.barkSize + '" href="' + AS.bark + '"/>';
       d += '<pattern id="ft-barkP" patternUnits="userSpaceOnUse" width="' + AS.barkSize + '" height="' + AS.barkSize + '" patternTransform="scale(' + AS.barkScale + ')"><use href="#ft-barkimg"/></pattern>';
       d += '<image id="ft-folimg" width="' + AS.foliageSize + '" height="' + AS.foliageSize + '" href="' + AS.foliage + '"/>';
       d += '<pattern id="ft-folP" patternUnits="userSpaceOnUse" width="' + AS.foliageSize + '" height="' + AS.foliageSize + '" patternTransform="scale(' + AS.foliageScale + ')"><use href="#ft-folimg"/></pattern>';
       return d;
     }
+
+    var brushStamp = (AS && AS.leafBrush)
+      ? function (x, y, rotDeg, sx, sy, idx, fill, op) {
+          var lb = AS.leafBrush;
+          var bs = 250 / lb.w;
+          return '<use href="#ft-lbrush" transform="translate(' + r1(x) + ' ' + r1(y) +
+            ') rotate(' + Math.round(rotDeg) + ') scale(' + (sx * bs).toFixed(3) + ' ' + (sy * bs).toFixed(3) +
+            ') translate(' + r1(-lb.w / 2) + ' ' + r1(-lb.h / 2) + ')"' +
+            (op ? ' opacity="' + op + '"' : '') + '/>';
+        }
+      : brushUse;
 
     /** One leaf: a real photographed leaf (tip up, stalk at its foot) turned so it points along rotDeg. */
     function leafAt(x, y, rotDeg, sc, rnd) {
@@ -309,10 +321,10 @@
     var limbTex = [], barkShared = [];      // limbs that get the bark picture: {d, a}
     var anchors = [];                       // places where foliage grows: {x, y, r, leaves}
     var nodeLeaves = Math.max(5, Math.min(20, Math.round(20 - n * 0.05)));
-    var maxMid = n > 600 ? 0 : (n > 150 ? 2 : 4);
-    var sprigTip = n > 500 ? 1 : (n > 200 ? 2 : 3);
+    var maxMid = 0;
+    var sprigTip = 1;
     var sprigAlong = n > 500 ? 0 : (n > 60 ? 1 : 2);
-    var subBlobs = n > 400 ? 0 : (n > 150 ? 1 : 2);
+    var subBlobs = 0;
     var trunkTopW = trunkW * 0.7;           // ONE value: width of the trunk top = start width of every limb that leaves it
     var forkW0 = 0;                       // total thickness of the limbs that leave the trunk top
 
@@ -337,12 +349,12 @@
         var a = Math.atan2(dy, dx);
         side = -side;
         var la = a + side * (0.62 + rnd() * 0.4);
-        var cs = sc * (0.52 - t * 0.1) * (0.85 + rnd() * 0.3);
+        var cs = sc * (1.22 - t * 0.14) * (0.9 + rnd() * 0.2);
         var grad = rnd() < 0.45 ? 'url(#ft-bg-hi)' : 'url(#ft-bg-mid)';
-        sprigLeaves.push(brushUse(px, py, (rnd() - 0.5) * 60, cs, cs * (0.85 + rnd() * 0.25), Math.floor(rnd() * 4), grad));
+        sprigLeaves.push(brushStamp(px, py, (rnd() - 0.5) * 60, cs, cs * (0.9 + rnd() * 0.18), Math.floor(rnd() * 4), grad));
       }
-      var tipS = sc * 0.56;
-      sprigLeaves.push(brushUse(ex, ey, (rnd() - 0.5) * 45, tipS, tipS * 0.9, Math.floor(rnd() * 4), 'url(#ft-bg-hi)'));
+      var tipS = sc * 1.35;
+      sprigLeaves.push(brushStamp(ex, ey, (rnd() - 0.5) * 45, tipS, tipS * 0.92, Math.floor(rnd() * 4), 'url(#ft-bg-hi)'));
       G.cur = G.back;
     }
 
@@ -423,7 +435,7 @@
         if (sprigTip > 0 && q.desc === 0) {
           for (var tt = 0; tt < sprigTip; tt++) {
             var spread = (tt - (sprigTip - 1) / 2) * 0.8;
-            sprig(tn.x, tn.y, tAng + spread + (rnd() - 0.5) * 0.35, 62 + rnd() * 36, rnd, 4, 0.9);
+            sprig(tn.x, tn.y, tAng + spread + (rnd() - 0.5) * 0.35, 58 + rnd() * 30, rnd, 2, 0.9);
           }
         }
 
@@ -434,22 +446,21 @@
           var pt = bez(p0, c1, c2, p3, bt);
           anchors.push({ x: pt.x, y: pt.y, r: 64 + rnd() * 30, leaves: Math.round(nodeLeaves * 0.48) });
         }
-        var endR = q.desc === 0 ? (95 + rnd() * 37) : (78 + rnd() * 28);
+        var endR = q.desc === 0 ? (92 + rnd() * 34) : (72 + rnd() * 26);
         anchors.push({ x: q.x, y: q.y, r: endR, leaves: nodeLeaves });
       });
 
-      /* ---- gentle organic variation on branch-cluster sizes ---- */
       var cnR = rng(hash('crown-lop')), cp1 = cnR() * 6.28, cp2 = cnR() * 6.28, cp3 = cnR() * 6.28, cp4 = cnR() * 6.28;
       var crownNoise = function (ang) {   // 0 .. 1, changes smoothly with the direction
         return 0.5 + 0.5 * (0.45 * Math.sin(ang + cp1) + 0.3 * Math.sin(2 * ang + cp2) + 0.2 * Math.sin(3.7 * ang + cp3) + 0.15 * Math.sin(6.3 * ang + cp4)) / 1.1;
       };
       anchors.forEach(function (an0) {
         var ca = Math.atan2(an0.x - C.x, C.y - an0.y);
-        an0.r *= 0.64 + 0.72 * crownNoise(ca);
-        an0.leaves = Math.round(an0.leaves * (0.7 + 0.55 * crownNoise(ca)));
+        an0.r *= 0.85 + 0.32 * crownNoise(ca);
+        an0.leaves = Math.round(an0.leaves * (0.8 + 0.4 * crownNoise(ca)));
       });
 
-      /* ---- fill interior crown to ~93% while leaving ~7% natural sky-holes ---- */
+      /* ---- light interior crown fill (~25% natural sky-holes) ---- */
       if (n <= 400) {
         var Rmax = 0, maxA = 0;
         people.forEach(function (pp) {
@@ -479,15 +490,15 @@
           var w = 0.5 * Math.sin(ang * 3 + ph1) + 0.3 * Math.sin(ang * 5.3 + ph2) + 0.2 * Math.sin(ang * 8.1 + ph3);
           return Rmax * (0.55 + 0.4 * crownNoise(ang) + 0.1 * w);
         };
-        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < 470; gy += 69) {
-          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < 470; gx += 69) {
+        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < 70; gy += 140) {
+          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < 70; gx += 140) {
             var pr = Math.sqrt((gx - C.x) * (gx - C.x) + (gy - C.y) * (gy - C.y));
             var gAng = Math.atan2(gx - C.x, C.y - gy);
             if (pr < Rmax * 0.18 || pr > edgeAt(gAng)) continue;
             if (Math.abs(gAng) > maxA) continue;
             if (covered(gx, gy)) continue;
-            if (holeR() < (pr > Rmax * 0.62 ? 0.26 : 0.12)) continue;
-            var fa = { x: gx + (holeR() - 0.5) * 40, y: gy + (holeR() - 0.5) * 40, r: 58 + holeR() * 34, leaves: Math.round(nodeLeaves * 0.4) };
+            if (holeR() < 0.54) continue;
+            var fa = { x: gx + (holeR() - 0.5) * 40, y: gy + (holeR() - 0.5) * 40, r: 60 + holeR() * 34, leaves: Math.round(nodeLeaves * 0.4) };
             anchors.push(fa);
             var fk = gkey(gx, gy);
             (grid[fk] = grid[fk] || []).push(fa);
@@ -512,43 +523,43 @@
       var ghShadow = [], ghBounce = [], ghMid = [], ghHi = [];
       anchors.forEach(function (a, i) {
         var ra = rng(hash('b' + i));
-        var blobs = [{ x: a.x, y: a.y, r: a.r * (0.9 + ra() * 0.25) }];
+        var blobs = [{ x: a.x, y: a.y, r: a.r * (0.94 + ra() * 0.16) }];
         for (var sb = 0; sb < subBlobs; sb++) {
           var an = ra() * Math.PI * 2;
-          blobs.push({ x: a.x + Math.cos(an) * a.r * 0.68, y: a.y + Math.sin(an) * a.r * 0.58, r: a.r * (0.42 + ra() * 0.42) });
+          blobs.push({ x: a.x + Math.cos(an) * a.r * 0.62, y: a.y + Math.sin(an) * a.r * 0.54, r: a.r * (0.78 + ra() * 0.22) });
         }
         blobs.forEach(function (bo) {
           G.crown.push({ x: bo.x, y: bo.y, r: bo.r * 1.08 });
-          var baseS = bo.r / 42;
+          var baseS = clamp(bo.r / 48, 1.35, 2.35);
 
-          // 1. Deep shadow spray base under each cluster
-          ghShadow.push(brushUse(
-            bo.x + bo.r * 0.06, bo.y + bo.r * 0.08,
-            (ra() - 0.5) * 60, baseS * (1.02 + ra() * 0.18), baseS * (0.94 + ra() * 0.16),
-            Math.floor(ra() * 4), 'url(#ft-bg-shd)'
-          ));
-
-          // 2. Main brush sprays (each brush has internal upper-left light -> lower-right dark shading)
-          var midCount = bo.r > 48 ? 2 : 1;
-          for (var mc = 0; mc < midCount; mc++) {
-            var mOff = mc === 0 ? -0.05 : 0.1;
-            var mx = bo.x + bo.r * (mOff + (ra() - 0.5) * 0.22);
-            var my = bo.y + bo.r * (-0.05 + (ra() - 0.5) * 0.22);
-            var mScale = baseS * (0.82 + ra() * 0.2);
-            ghMid.push(brushUse(
-              mx, my, (ra() - 0.5) * 65, mScale, mScale * 0.92,
-              Math.floor(ra() * 4), 'url(#ft-bg-mid)'
+          // 1. Deep shadow spray base on ~58% of clusters
+          if (ra() < 0.58) {
+            ghShadow.push(brushStamp(
+              bo.x + bo.r * 0.06, bo.y + bo.r * 0.08,
+              (ra() - 0.5) * 60, baseS * (1.0 + ra() * 0.14), baseS * (0.94 + ra() * 0.12),
+              Math.floor(ra() * 4), 'url(#ft-bg-shd)'
             ));
           }
 
-          // 3. Local brush-tip highlight uniformly on every cluster (not global tree-wide shading)
-          var hx = bo.x - bo.r * (0.1 + ra() * 0.14) + (ra() - 0.5) * bo.r * 0.18;
-          var hy = bo.y - bo.r * (0.12 + ra() * 0.14) + (ra() - 0.5) * bo.r * 0.18;
-          var hScale = baseS * (0.58 + ra() * 0.18);
-          ghHi.push(brushUse(
-            hx, hy, (ra() - 0.5) * 60, hScale, hScale * 0.88,
-            Math.floor(ra() * 4), 'url(#ft-bg-hi)'
+          // 2. Main brush spray
+          var mx = bo.x + bo.r * (ra() - 0.5) * 0.22;
+          var my = bo.y + bo.r * (-0.05 + (ra() - 0.5) * 0.22);
+          var mScale = baseS * (0.92 + ra() * 0.16);
+          ghMid.push(brushStamp(
+            mx, my, (ra() - 0.5) * 65, mScale, mScale * 0.94,
+            Math.floor(ra() * 4), 'url(#ft-bg-mid)'
           ));
+
+          // 3. Local brush-tip highlight on ~28% of clusters
+          if (ra() < 0.28) {
+            var hx = bo.x - bo.r * (0.1 + ra() * 0.14) + (ra() - 0.5) * bo.r * 0.18;
+            var hy = bo.y - bo.r * (0.12 + ra() * 0.14) + (ra() - 0.5) * bo.r * 0.18;
+            var hScale = baseS * (0.85 + ra() * 0.16);
+            ghHi.push(brushStamp(
+              hx, hy, (ra() - 0.5) * 60, hScale, hScale * 0.92,
+              Math.floor(ra() * 4), 'url(#ft-bg-hi)'
+            ));
+          }
         });
       });
 
@@ -572,16 +583,16 @@
       for (var ri2 = 0; ri2 < anchors.length && ghHi.length + ghMid.length < rimBudget * 2; ri2 += rimStep) {
         var aRim = anchors[ri2];
         var rr = rng(hash('r' + ri2));
-        var cnt = Math.min(6, Math.ceil(aRim.r / 20));
-        for (var k = 0; k < cnt; k++) {
+        if (rr() < 0.58) {
           var an = rr() * Math.PI * 2;
           var px = aRim.x + Math.cos(an) * aRim.r * (0.9 + rr() * 0.24);
           var py = aRim.y + Math.sin(an) * aRim.r * (0.86 + rr() * 0.22);
-          if (insideOther(px, py, aRim)) continue;
-          var rScale = 0.38 + rr() * 0.26;
-          var isHi = rr() < 0.45;
-          var targetArr = isHi ? ghHi : ghMid;
-          targetArr.push(brushUse(px, py, (rr() - 0.5) * 65, rScale, rScale * 0.9, Math.floor(rr() * 4), isHi ? 'url(#ft-bg-hi)' : 'url(#ft-bg-mid)'));
+          if (!insideOther(px, py, aRim)) {
+            var rScale = 1.2 + rr() * 0.45;
+            var isHi = rr() < 0.45;
+            var targetArr = isHi ? ghHi : ghMid;
+            targetArr.push(brushStamp(px, py, (rr() - 0.5) * 65, rScale, rScale * 0.9, Math.floor(rr() * 4), isHi ? 'url(#ft-bg-hi)' : 'url(#ft-bg-mid)'));
+          }
         }
       }
 

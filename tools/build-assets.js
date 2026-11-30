@@ -41,11 +41,13 @@ const foliage = jpg(path.join(dir, 'foliage-tile.jpg'));
 const bg = jpg(path.join(dir, 'background.jpg'));
 const kSize = png(path.join(dir, 'krishna-cows.png'));                    // same size as the webp below
 const kWebp = 'data:image/webp;base64,' + fs.readFileSync(path.join(dir, 'krishna-cows.webp')).toString('base64');
+const leafBrushPath = path.join(dir, 'leaf-brush.png');
 
 const assets = {
   photo: true,
   leaves: leaves,                      // each leaf: tip up, stalk at the bottom centre
   leafLen: 190,                        // height of a leaf picture in pixels
+  leafBrush: fs.existsSync(leafBrushPath) ? png(leafBrushPath) : null,
   bark: bark.uri, barkSize: bark.w, barkScale: 0.42,
   foliage: foliage.uri, foliageSize: foliage.w, foliageScale: 0.9,
   bg: { uri: bg.uri, w: bg.w, h: bg.h, meadowTop: 0.64, topColor: '#3891df' },

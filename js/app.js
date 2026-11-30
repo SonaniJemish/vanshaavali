@@ -748,10 +748,55 @@
     rd.readAsText(f, 'utf-8');
   });
 
+  /* ================= live asset sync (assets/leaf-brush.svg) ================= */
+
+  function syncLeafBrush() {
+    if (!FT.assets || (location.protocol !== 'http:' && location.protocol !== 'https:')) return;
+    fetch('assets/leaf-brush.svg?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (svgText) {
+        if (!svgText || svgText.indexOf('<svg') === -1) return;
+        var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          var w = 280;
+          var h = Math.max(1, Math.round(w * (img.naturalHeight || 195) / (img.naturalWidth || 280)));
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          var g = c.getContext('2d');
+          g.drawImage(img, 0, 0, w, h);
+          var data = g.getImageData(0, 0, w, h).data;
+          var minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+          for (var y = 0; y < h; y++) {
+            for (var x = 0; x < w; x++) {
+              if (data[(y * w + x) * 4 + 3] > 12) {
+                found = true;
+                if (x < minX) minX = x; if (y < minY) minY = y;
+                if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+              }
+            }
+          }
+          if (!found) return;
+          var cw = maxX - minX + 1, ch = maxY - minY + 1;
+          var out = document.createElement('canvas');
+          out.width = cw; out.height = ch;
+          out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+          FT.assets.leafBrush = { uri: out.toDataURL('image/png'), w: cw, h: ch };
+          if (view === 'tree') renderTree();
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); };
+        img.src = url;
+      })
+      .catch(function () {});
+  }
+
   /* ================= start ================= */
 
   render(false);
   fitView(false);
+  syncLeafBrush();
 
   // handy for tests / debugging in the browser console
   window.FTApp = { store: store, pz: pz, canvas: canvas, getView: function () { return view; }, getSelected: function () { return selectedId; } };
