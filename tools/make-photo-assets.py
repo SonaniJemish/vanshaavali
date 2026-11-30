@@ -35,9 +35,25 @@ seamless_tile(bark, 640, 1.10).save(os.path.join(OUT, 'bark-tile.jpg'), quality=
 fol = Image.open(os.path.join(ROOT, 'foliage.jpg')).convert('RGB')
 seamless_tile(fol, 640, 1.0).save(os.path.join(OUT, 'foliage-tile.jpg'), quality=82, optimize=True)
 
-# ---- background: used as it is (meadow with flowers, no blur)
-bg = Image.open(os.path.join(ROOT, 'background.jpg')).convert('RGB')
-bg.save(os.path.join(OUT, 'background.jpg'), quality=82, optimize=True)
+# ---- background: left lake -> village (tools/make-bg-village.py), then depth of field like a DSLR camera
+# (same look as the WebGL prototype): sharp at the ground line of the tree, softer and softer far away and very near.
+from PIL import ImageFilter
+bg = Image.open(os.path.join(ROOT, 'background-village.jpg')).convert('RGB')
+FOCUS, BGS = 0.85, 3.0                                   # sharp row (0 = top, 1 = bottom), typical picture scale
+SIG = [0.0, 0.8, 1.6, 2.6, 3.8, 5.2]
+stack = [np.asarray(bg).astype(np.float32)] + [np.asarray(bg.filter(ImageFilter.GaussianBlur(s))).astype(np.float32) for s in SIG[1:]]
+Hh = bg.height
+yy = np.arange(Hh) / float(Hh - 1)
+def smooth(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+rad = 0.6 + 26.0 * smooth(np.maximum(0, FOCUS - yy) / 0.55) ** 1.1 + 16.0 * smooth(np.maximum(0, yy - FOCUS) / 0.275) ** 1.2
+sig = 0.5 * rad / BGS
+idx = np.clip(np.interp(sig, SIG, np.arange(len(SIG))), 0, len(SIG) - 1)
+lo = np.floor(idx).astype(int); hi = np.minimum(lo + 1, len(SIG) - 1); fr = idx - lo
+res = np.empty_like(stack[0])
+for y in range(Hh):
+    res[y] = stack[lo[y]][y] * (1 - fr[y]) + stack[hi[y]][y] * fr[y]
+bg = Image.fromarray(np.clip(res, 0, 255).astype(np.uint8))
+bg.save(os.path.join(OUT, 'background.jpg'), quality=84, optimize=True)
 _top = np.asarray(bg)[:6].reshape(-1, 3).mean(0)
 print('background top colour: #%02x%02x%02x' % tuple(int(v) for v in _top))
 
