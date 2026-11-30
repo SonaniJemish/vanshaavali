@@ -143,6 +143,11 @@
       '<ellipse cx="' + r1(cx - 44 * s) + '" cy="' + r1(cy - 9 * s) + '" rx="' + r1(42 * s) + '" ry="' + r1(23 * s) + '"/></g>';
   }
 
+  function bird(cx, cy, s, rot, op) {
+    return '<path d="M0 0Q-11 -10 -24 -4Q-13 -15 0 -4Q13 -15 24 -4Q11 -10 0 0L2 3L0 1L-2 3Z" transform="translate(' +
+      r1(cx) + ' ' + r1(cy) + ') rotate(' + Math.round(rot) + ') scale(' + r1(s) + ')" fill="#1d3852" opacity="' + op + '"/>';
+  }
+
   /** A small far-away tree for the hills. */
   function farTree(x, y, h, rnd) {
     var tw = h * 0.09;
@@ -247,6 +252,7 @@
       '<radialGradient id="ft-bm" cx="0.55" cy="0.4" r="0.75"><stop offset="0" stop-color="#8db04c"/><stop offset="0.65" stop-color="#7aa044"/><stop offset="1" stop-color="#679637"/></radialGradient>' +
       '<radialGradient id="ft-shade" cx="0.5" cy="0.45" r="0.62"><stop offset="0" stop-color="#0a2a08" stop-opacity="0"/><stop offset="0.62" stop-color="#0a2a08" stop-opacity="0"/><stop offset="1" stop-color="#0a2a08" stop-opacity="0.6"/></radialGradient>' +
       '<radialGradient id="ft-bl" cx="0.55" cy="0.4" r="0.7"><stop offset="0" stop-color="#bcc658"/><stop offset="0.7" stop-color="#a2b94b"/><stop offset="1" stop-color="#88aa45" stop-opacity="0.5"/></radialGradient>' +
+      '<filter id="ft-vibrant"><feColorMatrix type="saturate" values="1.09"/></filter>' +
       (AS ? assetDefs() : '') +
       '<linearGradient id="ft-bg-hi" x1="0.06" y1="0.06" x2="0.94" y2="0.94">' +
         '<stop offset="0" stop-color="#79ad41"/><stop offset="0.45" stop-color="#3d6c29"/><stop offset="1" stop-color="#152b16"/>' +
@@ -302,6 +308,22 @@
     out.push(bush(W * 0.04, Yg + 20, 120, scene), bush(W * 0.96, Yg + 10, 130, scene));
 
     }
+
+    /* ---------- flying birds in the upper-left and upper-right sky ---------- */
+    var skyBirds = [
+      // Upper-left flock
+      [0.09, 210, 1.15, -8, 0.72], [0.115, 185, 0.92, -5, 0.65], [0.14, 235, 1.05, -10, 0.7],
+      [0.165, 200, 0.8, -4, 0.58], [0.185, 255, 0.72, -12, 0.52],
+      // Upper-right flock
+      [0.80, 195, 0.85, 7, 0.6], [0.825, 170, 1.1, 5, 0.74], [0.855, 215, 0.95, 9, 0.68],
+      [0.88, 180, 0.78, 4, 0.56], [0.905, 240, 1.2, 10, 0.76], [0.925, 205, 0.7, 6, 0.5],
+      // Distant mid-sky birds
+      [0.06, 470, 0.68, -6, 0.48], [0.08, 495, 0.58, -9, 0.42],
+      [0.91, 430, 0.72, 8, 0.5], [0.935, 455, 0.6, 5, 0.44]
+    ];
+    var birdSvg = '';
+    skyBirds.forEach(function (b) { birdSvg += bird(W * b[0], b[1], b[2], b[3], b[4]); });
+    out.push('<g>' + birdSvg + '</g>');
     // soft shadow under the crown
     var shadowRx = Math.min(half * 0.95, 900);
     if (photo) {      // soft shadow: dark in the middle, fading to nothing (no hard edge)
@@ -596,7 +618,7 @@
         }
       }
 
-      out.push('<g>' + ghShadow.join('') + ghBounce.join('') + ghMid.join('') + ghHi.join('') + '</g>');
+      out.push('<g filter="url(#ft-vibrant)">' + ghShadow.join('') + ghBounce.join('') + ghMid.join('') + ghHi.join('') + '</g>');
 
       /* ---- trunk: flared foot, slight sway, tapering up to the fork ---- */
       var wb = trunkW, fl = trunkW * 0.34;
@@ -708,7 +730,7 @@
         out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="' + WOOD_DARK + '" stroke-width="2.8" stroke-linecap="round"/>');
         out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="#8a6840" stroke-width="1.5" stroke-linecap="round"/>');
       }
-      out.push('<g>' + sprigLeaves.join('') + '</g>');
+      out.push('<g filter="url(#ft-vibrant)">' + sprigLeaves.join('') + '</g>');
     }
 
     /* ---------- ground: soft grass only ---------- */
@@ -777,58 +799,26 @@
     });
     out.push(tags.join(''));
 
-    /* ---------- title (sky & nature matched banner) ---------- */
+    /* ---------- title (large stylish text only, no badge/box) ---------- */
     var title = String(data.title || '').trim();
     if (title) {
       var chars = Array.from(title).length;
-      var fs = Math.max(38, 72 - Math.max(0, chars - 16) * 1.5);
+      var fs = Math.max(58, 108 - Math.max(0, chars - 14) * 2.1);
       var cx = W / 2, cy = 148;
-      var bw = Math.max(580, Math.min(W - 360, chars * fs * 0.64 + 210));
-      var bh = Math.max(110, fs + 52);
-      var bx = cx - bw / 2, by = cy - bh / 2;
-      var tailW = 72, tailDrop = 18;
+      var titleFont = "'Shrikhand', 'Farsan', 'Noto Serif Gujarati', Shruti, 'Noto Sans Gujarati', Georgia, serif";
 
       out.push('<defs>' +
-        '<linearGradient id="ft-banner-bg" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#ffffff"/><stop offset="0.58" stop-color="#f6fbf0"/><stop offset="1" stop-color="#e5f2d6"/></linearGradient>' +
-        '<linearGradient id="ft-banner-tail-l" x1="0" y1="0" x2="1" y2="0">' +
-        '<stop offset="0" stop-color="#4e8c32"/><stop offset="1" stop-color="#76b64d"/></linearGradient>' +
-        '<linearGradient id="ft-banner-tail-r" x1="0" y1="0" x2="1" y2="0">' +
-        '<stop offset="0" stop-color="#76b64d"/><stop offset="1" stop-color="#4e8c32"/></linearGradient>' +
+        '<linearGradient id="ft-title-grad" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#fffef7"/><stop offset="0.55" stop-color="#fff2c6"/><stop offset="1" stop-color="#f3ca6b"/></linearGradient>' +
         '</defs>');
 
-      var banner = [];
-      // left & right leaf-green ribbon tails
-      banner.push('<path d="M' + r1(bx + 16) + ' ' + r1(by + tailDrop) +
-        'H' + r1(bx - tailW) + 'L' + r1(bx - tailW + 26) + ' ' + r1(cy + tailDrop / 2) +
-        'L' + r1(bx - tailW) + ' ' + r1(by + bh + tailDrop) + 'H' + r1(bx + 16) + 'Z" fill="url(#ft-banner-tail-l)" stroke="#254c19" stroke-width="2.6" stroke-linejoin="round"/>');
-      banner.push('<path d="M' + r1(bx + bw - 16) + ' ' + r1(by + tailDrop) +
-        'H' + r1(bx + bw + tailW) + 'L' + r1(bx + bw + tailW - 26) + ' ' + r1(cy + tailDrop / 2) +
-        'L' + r1(bx + bw + tailW) + ' ' + r1(by + bh + tailDrop) + 'H' + r1(bx + bw - 16) + 'Z" fill="url(#ft-banner-tail-r)" stroke="#254c19" stroke-width="2.6" stroke-linejoin="round"/>');
-      // fold shadows under main plaque
-      banner.push('<path d="M' + r1(bx) + ' ' + r1(by + bh) + 'L' + r1(bx + 20) + ' ' + r1(by + bh + tailDrop) + 'V' + r1(by + bh) + 'Z" fill="#2b551c"/>');
-      banner.push('<path d="M' + r1(bx + bw) + ' ' + r1(by + bh) + 'L' + r1(bx + bw - 20) + ' ' + r1(by + bh + tailDrop) + 'V' + r1(by + bh) + 'Z" fill="#2b551c"/>');
-
-      // main plaque shadow + body + inner botanical frame
-      banner.push('<rect x="' + r1(bx + 4) + '" y="' + r1(by + 8) + '" width="' + r1(bw) + '" height="' + r1(bh) + '" rx="24" fill="#0d2c4a" opacity="0.22"/>');
-      banner.push('<rect x="' + r1(bx) + '" y="' + r1(by) + '" width="' + r1(bw) + '" height="' + r1(bh) + '" rx="24" fill="url(#ft-banner-bg)" stroke="#254c19" stroke-width="3.2"/>');
-      banner.push('<rect x="' + r1(bx + 10) + '" y="' + r1(by + 10) + '" width="' + r1(bw - 20) + '" height="' + r1(bh - 20) + '" rx="16" fill="none" stroke="#7eb84f" stroke-width="1.8" stroke-opacity="0.75"/>');
-
-      // decorative side diamonds & leaf flourishes
-      [-1, 1].forEach(function (sd) {
-        var dx = cx + sd * (bw / 2 - 42);
-        banner.push('<path d="M' + r1(dx) + ' ' + r1(cy - 9) + 'L' + r1(dx + 9) + ' ' + r1(cy) + 'L' + r1(dx) + ' ' + r1(cy + 9) + 'L' + r1(dx - 9) + ' ' + r1(cy) + 'Z" fill="#63a33b"/>');
-        banner.push(leafUse(cx + sd * (bw / 2 + 10), cy - 12, sd < 0 ? 155 : 25, 1.15, '#7cc04b'));
-        banner.push(leafUse(cx + sd * (bw / 2 + 14), cy + 14, sd < 0 ? 205 : -25, 0.98, '#98d262'));
-      });
-
-      // title text with crisp shadow highlight
-      banner.push('<text x="' + r1(cx) + '" y="' + r1(cy + 2) + '" text-anchor="middle" dominant-baseline="central" font-size="' + r1(fs) +
-        '" font-weight="800" fill="#ffffff" opacity="0.8">' + esc(title) + '</text>');
-      banner.push('<text x="' + r1(cx) + '" y="' + r1(cy) + '" text-anchor="middle" dominant-baseline="central" font-size="' + r1(fs) +
-        '" font-weight="800" fill="#1b3a15">' + esc(title) + '</text>');
-
-      out.push('<g>' + banner.join('') + '</g>');
+      out.push('<g>' +
+        '<text x="' + r1(cx + 3) + '" y="' + r1(cy + 6) + '" text-anchor="middle" dominant-baseline="central" font-size="' + r1(fs) +
+        '" font-weight="400" letter-spacing="2" style="font-family:' + titleFont + '" fill="#0d2a47" opacity="0.32">' + esc(title) + '</text>' +
+        '<text x="' + r1(cx) + '" y="' + r1(cy) + '" text-anchor="middle" dominant-baseline="central" font-size="' + r1(fs) +
+        '" font-weight="400" letter-spacing="2" style="font-family:' + titleFont + '" fill="url(#ft-title-grad)" stroke="#2c1a0c" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke fill">' +
+        esc(title) + '</text>' +
+      '</g>');
     }
 
     out.push('</svg>');

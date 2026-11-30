@@ -742,6 +742,15 @@
   }
 
   var exportMenu = $('#exportMenu');
+  var btnSave = $('#btnSave');
+  if (btnSave) {
+    btnSave.addEventListener('click', function () {
+      store._persist();
+      store.markExported();
+      btnSave.textContent = 'Saved \u2713';
+      window.setTimeout(function () { btnSave.textContent = 'Save'; }, 1600);
+    });
+  }
   $('#btnExport').addEventListener('click', function (e) {
     e.stopPropagation();
     exportMenu.classList.toggle('hidden');
@@ -829,6 +838,11 @@
   render(false);
   fitView(false);
   syncLeafBrush();
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('400 72px "Shrikhand"').then(function () {
+      if (view === 'tree') renderTree();
+    }).catch(function () {});
+  }
 
   // handy for tests / debugging in the browser console
   window.FTApp = { store: store, pz: pz, canvas: canvas, getView: function () { return view; }, getSelected: function () { return selectedId; } };
