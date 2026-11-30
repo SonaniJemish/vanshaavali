@@ -193,17 +193,45 @@
   function openWife(id) { var p = store.get(id); if (p) openModal('wife', id, p.wife || ''); }
   function openEdit(id) { var p = store.get(id); if (p) openModal('edit', id, p.name); }
 
+  var delModal = $('#delModal'), delTitle = $('#delTitle'), delMsg = $('#delMsg');
+  var delConfirm = $('#delConfirm'), delCancel = $('#delCancel');
+  var pendingDeleteId = null;
+
+  function closeDeleteModal() {
+    pendingDeleteId = null;
+    delModal.classList.add('hidden');
+  }
+
   function doDelete(id) {
     var p = store.get(id);
     if (!p) return;
     var n = store.countDescendants(id);
-    var msg = n
-      ? '"' + p.name + '" aur uske neeche ke ' + n + ' log delete ho jayenge. Pakka?'
-      : '"' + p.name + '" ko delete karna hai?';
-    if (!window.confirm(msg)) return;
+    pendingDeleteId = id;
+    if (n > 0) {
+      delTitle.textContent = '⚠️ ચેતવણી';
+      delMsg.textContent = '"' + p.name + '" ની નીચે ' + n + ' સંતાનો/વંશજો છે! જો તમે આને ડિલીટ કરશો તો તેની નીચેના બધા જ ' + n + ' નામ પણ ડિલીટ થઈ જશે.';
+      delConfirm.textContent = 'હા, બધું ડિલીટ કરો';
+    } else {
+      delTitle.textContent = 'ડિલીટ કરવું છે?';
+      delMsg.textContent = '"' + p.name + '" ને ડિલીટ કરવું છે?';
+      delConfirm.textContent = 'ડિલીટ કરો';
+    }
+    delModal.classList.remove('hidden');
+    delCancel.focus();
+  }
+
+  delConfirm.addEventListener('click', function () {
+    var id = pendingDeleteId;
+    closeDeleteModal();
+    if (!id) return;
+    var p = store.get(id);
+    if (!p) return;
     selectedId = p.parent && store.get(p.parent) ? p.parent : null;
     store.remove(id);
-  }
+  });
+  delCancel.addEventListener('click', closeDeleteModal);
+  delModal.addEventListener('click', function (e) { if (e.target === delModal) closeDeleteModal(); });
+  delModal.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closeDeleteModal(); } });
 
   $('#btnRoot').addEventListener('click', function () { openModal('root', null, ''); });
   $('#btnFirst').addEventListener('click', function () { openModal('root', null, ''); });
@@ -562,6 +590,10 @@
       if (!modal.classList.contains('hidden')) { finish(false); return; }
       if (treeTitleInput && document.activeElement === treeTitleInput) treeTitleInput.blur();
       if (needPeople()) exportJSON();
+      return;
+    }
+    if (!delModal.classList.contains('hidden')) {
+      if (e.key === 'Escape') { e.preventDefault(); closeDeleteModal(); }
       return;
     }
     if (!modal.classList.contains('hidden')) return;
