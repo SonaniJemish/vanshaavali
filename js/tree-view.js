@@ -343,7 +343,9 @@
     var limbTex = [], barkShared = [];      // limbs that get the bark picture: {d, a}
     var anchors = [];                       // places where foliage grows: {x, y, r, leaves}
     var nodeLeaves = Math.max(5, Math.min(20, Math.round(20 - n * 0.05)));
-    var maxMid = 0;
+    /* The more names, the fuller the crown: 0 for a small tree .. 1 for ~130 names */
+    var fullness = clamp((n - 17) / 110, 0, 1);
+    var maxMid = fullness > 0.3 ? 1 : 0;
     var sprigTip = 1;
     var sprigAlong = n > 500 ? 0 : (n > 60 ? 1 : 2);
     var subBlobs = 0;
@@ -478,7 +480,7 @@
       };
       anchors.forEach(function (an0) {
         var ca = Math.atan2(an0.x - C.x, C.y - an0.y);
-        an0.r *= 0.85 + 0.32 * crownNoise(ca);
+        an0.r *= (0.85 + 0.32 * crownNoise(ca)) * (1 + 0.3 * fullness);
         an0.leaves = Math.round(an0.leaves * (0.8 + 0.4 * crownNoise(ca)));
       });
 
@@ -506,20 +508,20 @@
           }
           return false;
         };
-        var added = 0;
+        var added = 0, fillCap = Math.round(70 + 330 * fullness), holeSkip = 0.54 - 0.4 * fullness;
         var edgeR = rng(hash('crown-edge')), ph1 = edgeR() * 6.28, ph2 = edgeR() * 6.28, ph3 = edgeR() * 6.28, holeR = rng(hash('crown-holes'));
         var edgeAt = function (ang) {
           var w = 0.5 * Math.sin(ang * 3 + ph1) + 0.3 * Math.sin(ang * 5.3 + ph2) + 0.2 * Math.sin(ang * 8.1 + ph3);
           return Rmax * (0.55 + 0.4 * crownNoise(ang) + 0.1 * w);
         };
-        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < 70; gy += 140) {
-          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < 70; gx += 140) {
+        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < fillCap; gy += 140) {
+          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < fillCap; gx += 140) {
             var pr = Math.sqrt((gx - C.x) * (gx - C.x) + (gy - C.y) * (gy - C.y));
             var gAng = Math.atan2(gx - C.x, C.y - gy);
             if (pr < Rmax * 0.18 || pr > edgeAt(gAng)) continue;
             if (Math.abs(gAng) > maxA) continue;
             if (covered(gx, gy)) continue;
-            if (holeR() < 0.54) continue;
+            if (holeR() < holeSkip) continue;
             var fa = { x: gx + (holeR() - 0.5) * 40, y: gy + (holeR() - 0.5) * 40, r: 60 + holeR() * 34, leaves: Math.round(nodeLeaves * 0.4) };
             anchors.push(fa);
             var fk = gkey(gx, gy);
