@@ -420,10 +420,14 @@
         var pn = bez(pb.p0, pb.c1, pb.c2, pb.p3, Math.min(1, ta + 0.03));
         var tl = Math.sqrt((pn.x - p0.x) * (pn.x - p0.x) + (pn.y - p0.y) * (pn.y - p0.y)) || 1;
         var tx = (pn.x - p0.x) / tl, ty = (pn.y - p0.y) / tl;
-        // leave the parent limb already bending towards the own tag (not running along the parent)
+        // leave the parent limb with a clear angle (at least ~30 degrees) on the side of the own tag, so a
+        // child limb never runs on top of its parent limb; it bends back towards its tag afterwards
         var gx = q.x - p0.x, gy = q.y - p0.y, gl = Math.sqrt(gx * gx + gy * gy) || 1;
-        var bx = tx * 0.2 + gx / gl * 0.8, by = ty * 0.2 + gy / gl * 0.8, bl = Math.sqrt(bx * bx + by * by) || 1;
-        dir = { x: bx / bl, y: by / bl };
+        gx /= gl; gy /= gl;
+        var phi = Math.atan2(tx * gy - ty * gx, tx * gx + ty * gy);
+        var side = Math.abs(phi) > 0.1 ? (phi > 0 ? 1 : -1) : (rank % 2 ? 1 : -1);
+        var th = side * clamp(Math.max(Math.abs(phi), 0.52), 0, 1.15);
+        dir = { x: tx * Math.cos(th) - ty * Math.sin(th), y: tx * Math.sin(th) + ty * Math.cos(th) };
       } else {
         p0 = { x: par.x, y: par.y + 36 };   // limbs from the trunk start inside it
         dir = { x: 0, y: -1 };
