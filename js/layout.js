@@ -183,7 +183,7 @@
 
     var items = [];
     var byRing = [];
-    function assign(nodes, a0, a1, ring, parentId, parentNd) {
+    function assign(nodes, a0, a1, ring, parentId) {
       var total = 0;
       nodes.forEach(function (x) { total += x.wt; });
       var at = a0;
@@ -193,12 +193,11 @@
         nd.angle = at + span / 2;
         nd.ring = ring;
         nd.parentId = parentId;
-        nd.par = parentNd || null;
         (byRing[ring] = byRing[ring] || []).push(nd);
         items.push(nd);
         var s0 = at;
         at += span;
-        assign(nd.children, s0, at, ring + 1, nd.id, nd);
+        assign(nd.children, s0, at, ring + 1, nd.id);
       });
     }
     assign(forkChildren, -maxA, maxA, 1, forkNode ? forkNode.id : null);
@@ -256,50 +255,7 @@
         assignRadii(nd.children, nd);
       });
     }
-    if (organic && items.length <= 700) packCrown(); else assignRadii(forkChildren, null);
-
-    /*
-     * Compact crown for big families: go ring by ring, put every tag on its ring and push it
-     * outwards only as far as needed to stop touching a tag that is already placed. A few
-     * crowded tags no longer force the whole ring (and with it the whole tree) to grow, so the
-     * crown stays a full, round dome with no hollow middle and no long drooping limbs.
-     */
-    function packCrown() {
-      var placedR = [];
-      chain.forEach(function (nd, i) {
-        placedR.push({ x: 0, y: (i + 1) * o.chainStep - centerY, w: nd.w, h: o.nodeH });
-      });
-      var step = 16, padX = o.pad + 30, padY = o.pad + 16;
-      function clash(x, y, w) {
-        for (var q = 0; q < placedR.length; q++) {
-          var t = placedR[q];
-          if (Math.abs(t.x - x) < (t.w + w) / 2 + padX && Math.abs(t.y - y) < o.nodeH + padY) return true;
-        }
-        return false;
-      }
-      var base = 0;
-      for (var k = 1; k < byRing.length; k++) {
-        base = Math.max(base + o.ringMin * 0.8, k === 1 ? o.ringMin * 1.15 : 0);
-        var list = (byRing[k] || []).slice().sort(function (a, b) { return a.angle - b.angle; });
-        list.forEach(function (nd) {
-          var par = nd.par;
-          var minR = par ? par.r + Math.max(o.ringMin * 0.9, 120) : Math.max(base * 0.94, o.ringMin * 1.15);
-          var jitter = (nodeRand(nd.id + ':r') - 0.3) * o.ringMin * 0.5;
-          var r = Math.max(minR, base + jitter);
-          var px = par ? par.r * Math.sin(par.angle) : 0, py = par ? par.r * Math.cos(par.angle) : 0;
-          var minDist = par ? Math.max(130, (par.w + nd.w) * 0.22 + 84) : Math.max(150, nd.w * 0.4 + 105);
-          var sn = Math.sin(nd.angle), cs = Math.cos(nd.angle);
-          for (var g = 0; g < 400; g++) {
-            var x = r * sn, y = r * cs;
-            var dd = Math.sqrt((x - px) * (x - px) + (y - py) * (y - py));
-            if (dd >= minDist && !clash(x, y, nd.w)) break;
-            r += step;
-          }
-          nd.r = r;
-          placedR.push({ x: r * sn, y: r * cs, w: nd.w, h: o.nodeH });
-        });
-      }
-    }
+    assignRadii(forkChildren, null);
 
     function place(scale) {
       var arr = [];
