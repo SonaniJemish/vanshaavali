@@ -388,6 +388,17 @@
      * not a trident), so brothers and sisters leave the parent at different heights.
      */
     var bezCache = {};
+    var kidsOf = {};
+    people.forEach(function (pp) {
+      var qq = P[pp.id];
+      if (qq.chain || !qq.parent || !P[qq.parent] || P[qq.parent].chain) return;
+      (kidsOf[qq.parent] = kidsOf[qq.parent] || []).push(pp.id);
+    });
+    Object.keys(kidsOf).forEach(function (pid) {
+      kidsOf[pid].sort(function (a, b) {
+        return Math.abs(P[b].a - P[pid].a) - Math.abs(P[a].a - P[pid].a) || (P[a].a - P[b].a);
+      });
+    });
     function limbBez(id) {
       if (bezCache[id]) return bezCache[id];
       var q = P[id];
@@ -397,11 +408,22 @@
       var p0, dir;
       if (parentIsFan) {
         var pb = limbBez(q.parent);
-        var ta = 0.5 + 0.4 * rng(hash(id + ':att'))();
+        // every brother/sister gets its own spot on the parent limb: the child that bends furthest
+        // away leaves lowest, the one that goes straight on leaves highest, so limbs never cross
+        var sibs = kidsOf[q.parent];
+        var rank = sibs.indexOf(id), nS = sibs.length;
+        // at least ~85px of parent limb between two neighbours, more when the limb is long
+        var hiT = 0.93, loT = clamp(Math.min(0.45, hiT - 85 * (nS - 1) / Math.max(120, pb.d)), 0.12, 0.45);
+        var ta = nS === 1 ? 0.8 : loT + (hiT - loT) * rank / (nS - 1);
+        ta = clamp(ta + (rng(hash(id + ':att'))() - 0.5) * 0.03, 0.1, 0.95);
         p0 = bez(pb.p0, pb.c1, pb.c2, pb.p3, ta);
         var pn = bez(pb.p0, pb.c1, pb.c2, pb.p3, Math.min(1, ta + 0.03));
         var tl = Math.sqrt((pn.x - p0.x) * (pn.x - p0.x) + (pn.y - p0.y) * (pn.y - p0.y)) || 1;
-        dir = { x: (pn.x - p0.x) / tl, y: (pn.y - p0.y) / tl };
+        var tx = (pn.x - p0.x) / tl, ty = (pn.y - p0.y) / tl;
+        // leave the parent limb already bending towards the own tag (not running along the parent)
+        var gx = q.x - p0.x, gy = q.y - p0.y, gl = Math.sqrt(gx * gx + gy * gy) || 1;
+        var bx = tx * 0.2 + gx / gl * 0.8, by = ty * 0.2 + gy / gl * 0.8, bl = Math.sqrt(bx * bx + by * by) || 1;
+        dir = { x: bx / bl, y: by / bl };
       } else {
         p0 = { x: par.x, y: par.y + 36 };   // limbs from the trunk start inside it
         dir = { x: 0, y: -1 };
