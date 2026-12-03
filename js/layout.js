@@ -126,7 +126,7 @@
   function computeFan(people, opts) {
     var o = {
       measure: approxMeasure, nodeH: 40, pad: 16, gapW: 22,
-      chainStep: 112, trunkLen: 190, ringMin: 138, maxAngleDeg: 100
+      chainStep: 112, trunkLen: 190, ringMin: 138, maxAngleDeg: 100, shortKeep: 0.35
     };
     if (opts) for (var key in opts) if (Object.prototype.hasOwnProperty.call(opts, key) && opts[key] !== undefined) o[key] = opts[key];
 
@@ -187,7 +187,8 @@
       var total = 0;
       nodes.forEach(function (x) { total += x.wt; });
       var at = a0;
-      nodes.forEach(function (nd) {
+      nodes.forEach(function (nd, si) {
+        nd.sib = si; nd.sibN = nodes.length;
         var span = (a1 - a0) * nd.wt / total;
         nd.span = span;
         nd.angle = at + span / 2;
@@ -240,6 +241,8 @@
           var spread = nd.children.length ? o.ringMin * 0.55 : o.ringMin * 0.95;
           var jitter = (nodeRand(nd.id + ':r') - 0.25) * spread;
           nd.r = Math.max(minR, base + jitter);
+          // brothers/sisters alternate long and short: not every twig of a family is equally long
+          if (parentNd && nd.sibN >= 2 && nd.sib % 2 === 1) nd.r = minR + (nd.r - minR) * o.shortKeep;
 
           // Ensure 2D distance between parent tag and child tag leaves a clear visible limb
           var px = parentNd ? parentNd.r * Math.sin(parentNd.angle) : 0;

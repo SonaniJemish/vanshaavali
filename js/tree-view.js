@@ -382,22 +382,49 @@
       G.cur = G.back;
     }
 
+    /*
+     * Shape of the limb that carries a person's tag. A child limb does NOT start from the parent's
+     * tag: it grows out of the parent's own limb at a different spot for every child (a fishbone,
+     * not a trident), so brothers and sisters leave the parent at different heights.
+     */
+    var bezCache = {};
+    function limbBez(id) {
+      if (bezCache[id]) return bezCache[id];
+      var q = P[id];
+      var par = q.parent && P[q.parent] ? P[q.parent] : C;
+      var parentIsFan = q.parent && P[q.parent] && !P[q.parent].chain;
+      var uQ = { x: Math.sin(q.a), y: -Math.cos(q.a) };
+      var p0, dir;
+      if (parentIsFan) {
+        var pb = limbBez(q.parent);
+        var ta = 0.5 + 0.4 * rng(hash(id + ':att'))();
+        p0 = bez(pb.p0, pb.c1, pb.c2, pb.p3, ta);
+        var pn = bez(pb.p0, pb.c1, pb.c2, pb.p3, Math.min(1, ta + 0.03));
+        var tl = Math.sqrt((pn.x - p0.x) * (pn.x - p0.x) + (pn.y - p0.y) * (pn.y - p0.y)) || 1;
+        dir = { x: (pn.x - p0.x) / tl, y: (pn.y - p0.y) / tl };
+      } else {
+        p0 = { x: par.x, y: par.y + 36 };   // limbs from the trunk start inside it
+        dir = { x: 0, y: -1 };
+      }
+      var d = Math.sqrt((q.x - p0.x) * (q.x - p0.x) + (q.y - p0.y) * (q.y - p0.y));
+      var k = d * 0.42;
+      return (bezCache[id] = {
+        d: d, p0: p0,
+        c1: { x: p0.x + dir.x * k, y: p0.y + dir.y * k },
+        c2: { x: q.x - uQ.x * k, y: q.y - uQ.y * k },
+        p3: { x: q.x, y: q.y }
+      });
+    }
+
     if (has) {
       people.forEach(function (p) {
         var q = P[p.id];
         if (q.chain) return;
         var rnd = rng(hash(p.id));
 
-        var par = q.parent && P[q.parent] ? P[q.parent] : C;
         var parentIsFan = q.parent && P[q.parent] && !P[q.parent].chain;
-        var uP = parentIsFan ? { x: Math.sin(par.a), y: -Math.cos(par.a) } : { x: 0, y: -1 };
-        var uQ = { x: Math.sin(q.a), y: -Math.cos(q.a) };
-        var d = Math.sqrt((q.x - par.x) * (q.x - par.x) + (q.y - par.y) * (q.y - par.y));
-        var k = d * 0.42;
-        var p0 = { x: par.x, y: par.y + (parentIsFan ? 0 : 36) };   // limbs from the trunk start inside it
-        var c1 = { x: par.x + uP.x * k, y: par.y + uP.y * k };
-        var c2 = { x: q.x - uQ.x * k, y: q.y - uQ.y * k };
-        var p3 = { x: q.x, y: q.y };
+        var lb = limbBez(p.id);
+        var d = lb.d, p0 = lb.p0, c1 = lb.c1, c2 = lb.c2, p3 = lb.p3;
 
         // tapered limb: thick where it leaves the parent, thinner towards the child
         var bw = branchWidth(q.desc);
