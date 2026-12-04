@@ -408,25 +408,24 @@
       var p0, dir;
       if (parentIsFan) {
         var pb = limbBez(q.parent);
-        // every brother/sister gets its own spot on the parent limb: the child that bends furthest
-        // away leaves lowest, the one that goes straight on leaves highest, so limbs never cross
+        // Fork at the parent's tag, like a real branch: at most two children leave from the same point.
+        // Further children leave from lower points of the parent limb (>= 90px apart). The children
+        // that bend furthest away leave lowest, the straightest ones at the tag, so limbs never cross.
         var sibs = kidsOf[q.parent];
         var rank = sibs.indexOf(id), nS = sibs.length;
-        // at least ~85px of parent limb between two neighbours, more when the limb is long
-        var hiT = 0.93, loT = clamp(Math.min(0.45, hiT - 85 * (nS - 1) / Math.max(120, pb.d)), 0.12, 0.45);
-        var ta = nS === 1 ? 0.8 : loT + (hiT - loT) * rank / (nS - 1);
-        ta = clamp(ta + (rng(hash(id + ':att'))() - 0.5) * 0.03, 0.1, 0.95);
+        var fromTip = nS - 1 - rank;                 // 0 = straightest child
+        var slot = Math.floor(fromTip / 2), inSlot = fromTip % 2;
+        var ta = clamp(1 - slot * 90 / Math.max(120, pb.d), 0.15, 1);
         p0 = bez(pb.p0, pb.c1, pb.c2, pb.p3, ta);
-        var pn = bez(pb.p0, pb.c1, pb.c2, pb.p3, Math.min(1, ta + 0.03));
-        var tl = Math.sqrt((pn.x - p0.x) * (pn.x - p0.x) + (pn.y - p0.y) * (pn.y - p0.y)) || 1;
-        var tx = (pn.x - p0.x) / tl, ty = (pn.y - p0.y) / tl;
-        // leave the parent limb with a clear angle (at least ~30 degrees) on the side of the own tag, so a
-        // child limb never runs on top of its parent limb; it bends back towards its tag afterwards
+        var pa = bez(pb.p0, pb.c1, pb.c2, pb.p3, Math.max(0, ta - 0.03));
+        var tl = Math.sqrt((p0.x - pa.x) * (p0.x - pa.x) + (p0.y - pa.y) * (p0.y - pa.y)) || 1;
+        var tx = (p0.x - pa.x) / tl, ty = (p0.y - pa.y) / tl;
+        // leave the parent with a clear angle on the side of the own tag; bend back to the tag afterwards
         var gx = q.x - p0.x, gy = q.y - p0.y, gl = Math.sqrt(gx * gx + gy * gy) || 1;
         gx /= gl; gy /= gl;
         var phi = Math.atan2(tx * gy - ty * gx, tx * gx + ty * gy);
-        var side = Math.abs(phi) > 0.1 ? (phi > 0 ? 1 : -1) : (rank % 2 ? 1 : -1);
-        var th = side * clamp(Math.max(Math.abs(phi), 0.52), 0, 1.15);
+        var side = Math.abs(phi) > 0.1 ? (phi > 0 ? 1 : -1) : (inSlot ? 1 : -1);
+        var th = side * clamp(Math.max(Math.abs(phi), 0.5 + 0.3 * inSlot), 0, 1.2);
         dir = { x: tx * Math.cos(th) - ty * Math.sin(th), y: tx * Math.sin(th) + ty * Math.cos(th) };
       } else {
         p0 = { x: par.x, y: par.y + 36 };   // limbs from the trunk start inside it
