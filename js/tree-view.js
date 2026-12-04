@@ -336,7 +336,7 @@
     var tags = [];
     people.forEach(function (p) {
       var q = F.pos[p.id];
-      P[p.id] = { x: SX(q.x), y: SY(q.y), a: q.angle, chain: q.chain, desc: q.desc, parent: q.parent, w: q.w, rot: 0 };
+      P[p.id] = { x: SX(q.x), y: SY(q.y), a: q.angle, stem: q.stem || 0, chain: q.chain, desc: q.desc, parent: q.parent, w: q.w, rot: 0 };
     });
 
     var branchDark = [], branchMid = [], branchHi = [], branchBark = [], twigPaths = [], sprigLeaves = [];
@@ -416,8 +416,8 @@
         var fromTip = nS - 1 - rank;                 // 0 = straightest child
         var slot = Math.floor(fromTip / 2), inSlot = fromTip % 2;
         var ta = clamp(1 - slot * 90 / Math.max(120, pb.d), 0.15, 1);
-        p0 = bez(pb.p0, pb.c1, pb.c2, pb.p3, ta);
-        var pa = bez(pb.p0, pb.c1, pb.c2, pb.p3, Math.max(0, ta - 0.03));
+        p0 = pb.at(ta);
+        var pa = pb.at(Math.max(0, ta - 0.03));
         var tl = Math.sqrt((p0.x - pa.x) * (p0.x - pa.x) + (p0.y - pa.y) * (p0.y - pa.y)) || 1;
         var tx = (p0.x - pa.x) / tl, ty = (p0.y - pa.y) / tl;
         // leave the parent with a clear angle on the side of the own tag; bend back to the tag afterwards
@@ -431,14 +431,25 @@
         p0 = { x: par.x, y: par.y + 36 };   // limbs from the trunk start inside it
         dir = { x: 0, y: -1 };
       }
-      var d = Math.sqrt((q.x - p0.x) * (q.x - p0.x) + (q.y - p0.y) * (q.y - p0.y));
-      var k = d * 0.42;
-      return (bezCache[id] = {
-        d: d, p0: p0,
-        c1: { x: p0.x + dir.x * k, y: p0.y + dir.y * k },
-        c2: { x: q.x - uQ.x * k, y: q.y - uQ.y * k },
-        p3: { x: q.x, y: q.y }
-      });
+      // the tag sits ON the limb; the limb carries on a little way past it (the stem) and forks there
+      var d1 = Math.sqrt((q.x - p0.x) * (q.x - p0.x) + (q.y - p0.y) * (q.y - p0.y));
+      var k = d1 * 0.42;
+      var c1 = { x: p0.x + dir.x * k, y: p0.y + dir.y * k };
+      var c2 = { x: q.x - uQ.x * k, y: q.y - uQ.y * k };
+      var poly = [], cum = [0], M = 40, stem = q.stem || 0;
+      for (var mi = 0; mi <= M; mi++) poly.push(bez(p0, c1, c2, { x: q.x, y: q.y }, mi / M));
+      if (stem > 1) for (var si = 1; si <= 6; si++) poly.push({ x: q.x + uQ.x * stem * si / 6, y: q.y + uQ.y * stem * si / 6 });
+      for (var pi = 1; pi < poly.length; pi++) {
+        cum.push(cum[pi - 1] + Math.sqrt((poly[pi].x - poly[pi - 1].x) * (poly[pi].x - poly[pi - 1].x) + (poly[pi].y - poly[pi - 1].y) * (poly[pi].y - poly[pi - 1].y)));
+      }
+      var total = cum[cum.length - 1] || 1;
+      function at(t) {
+        var sd = clamp(t, 0, 1) * total, lo = 0;
+        while (lo < cum.length - 2 && cum[lo + 1] < sd) lo++;
+        var seg = cum[lo + 1] - cum[lo] || 1, f = (sd - cum[lo]) / seg;
+        return { x: poly[lo].x + (poly[lo + 1].x - poly[lo].x) * f, y: poly[lo].y + (poly[lo + 1].y - poly[lo].y) * f };
+      }
+      return (bezCache[id] = { d: total, p0: p0, at: at, p3: poly[poly.length - 1] });
     }
 
     if (has) {
@@ -449,7 +460,7 @@
 
         var parentIsFan = q.parent && P[q.parent] && !P[q.parent].chain;
         var lb = limbBez(p.id);
-        var d = lb.d, p0 = lb.p0, c1 = lb.c1, c2 = lb.c2, p3 = lb.p3;
+        var d = lb.d, p0 = lb.p0;
 
         // tapered limb: thick where it leaves the parent, thinner towards the child
         var bw = branchWidth(q.desc);
@@ -461,7 +472,7 @@
         var pts = [], ws = [], wsMid = [], wsHi = [];
         for (var i = 0; i <= N; i++) {
           var t = i / N;
-          pts.push(bez(p0, c1, c2, p3, t));
+          pts.push(lb.at(t));
           var wi = lerp(w0, w1, Math.pow(t, 0.8));
           ws.push(wi + 5 * Math.min(1, i / 4));
           wsMid.push(wi);
@@ -472,7 +483,7 @@
         var midD = ribbon(pts, wsMid);
         if (AS && n <= 300) {
           // the bark grooves must run along the limb: turn the picture to the limb direction
-          var ref = bez(p0, c1, c2, p3, parentIsFan ? 0.5 : 0.08);  // limbs from the trunk leave it straight up: grooves match the trunk
+          var ref = lb.at(parentIsFan ? 0.5 : 0.08);  // limbs from the trunk leave it straight up: grooves match the trunk
           limbTex.push({ d: midD, a: Math.atan2(ref.y - p0.y, ref.x - p0.x) * 180 / Math.PI - 90, px: p0.x, py: p0.y });
         } else if (AS) {
           barkShared.push(midD);               // very big trees: one shared picture for all limbs (same colour)
@@ -519,7 +530,7 @@
         var steps = Math.min(maxMid, Math.floor(d / 115));
         for (var s = 1; s <= steps; s++) {
           var bt = 0.24 + 0.66 * s / (steps + 1);
-          var pt = bez(p0, c1, c2, p3, bt);
+          var pt = lb.at(bt);
           anchors.push({ x: pt.x, y: pt.y, r: 64 + rnd() * 30, leaves: Math.round(nodeLeaves * 0.48) });
         }
         var endR = q.desc === 0 ? (92 + rnd() * 34) : (72 + rnd() * 26);

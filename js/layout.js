@@ -183,7 +183,7 @@
 
     var items = [];
     var byRing = [];
-    function assign(nodes, a0, a1, ring, parentId) {
+    function assign(nodes, a0, a1, ring, parentId, parentNd) {
       var total = 0;
       nodes.forEach(function (x) { total += x.wt; });
       var at = a0;
@@ -194,11 +194,12 @@
         nd.angle = at + span / 2;
         nd.ring = ring;
         nd.parentId = parentId;
+        nd.par = parentNd || null;
         (byRing[ring] = byRing[ring] || []).push(nd);
         items.push(nd);
         var s0 = at;
         at += span;
-        assign(nd.children, s0, at, ring + 1, nd.id);
+        assign(nd.children, s0, at, ring + 1, nd.id, nd);
       });
     }
     assign(forkChildren, -maxA, maxA, 1, forkNode ? forkNode.id : null);
@@ -258,7 +259,75 @@
         assignRadii(nd.children, nd);
       });
     }
-    assignRadii(forkChildren, null);
+    if (!(organic && items.length <= 700)) assignRadii(forkChildren, null);
+
+
+    /*
+     * Big families: every person sits on a SHORT twig from the fork of its parent. The parent's
+     * own limb carries on a little way past its tag (the "stem") and only then splits into one twig
+     * per child. When the neighbourhood is crowded the STEM is made longer (the whole family moves
+     * outwards together); the twigs to the children stay short.
+     */
+    function packGroups() {
+      var placedR = [];
+      chain.forEach(function (nd, i) {
+        placedR.push({ x: 0, y: (i + 1) * o.chainStep - centerY, w: nd.w });
+      });
+      var padX = o.pad + 26, padY = o.pad + 14;
+      function clash(list, x, y, w) {
+        for (var q = 0; q < list.length; q++) {
+          var t = list[q];
+          if (Math.abs(t.x - x) < (t.w + w) / 2 + padX && Math.abs(t.y - y) < o.nodeH + padY) return true;
+        }
+        return false;
+      }
+      for (var k = 1; k < byRing.length; k++) {
+        var groups = [], byPar = {};
+        (byRing[k] || []).forEach(function (nd) {
+          var key = nd.par ? nd.par.id : '#';
+          if (!byPar[key]) { byPar[key] = { par: nd.par, kids: [] }; groups.push(byPar[key]); }
+          byPar[key].kids.push(nd);
+        });
+        groups.sort(function (a, b) { return a.kids[0].angle - b.kids[0].angle; });
+        groups.forEach(function (g) {
+          var kids = g.kids.slice().sort(function (a, b) { return a.angle - b.angle; });
+          var par = g.par, r0 = par ? par.r : 0;
+          var sMin = par ? 70 : 0;
+          // try the family at its own angle first, then turned a little to either side; take the
+          // cheapest way (short stem, small turn) that leaves every tag clear of the others
+          function evalGroup(delta, sCap) {
+            for (var s = sMin; s <= sCap; s += 14) {
+              var tmp = [], rs = [], ok = true;
+              for (var i = 0; i < kids.length && ok; i++) {
+                var L = par ? (kids.length === 1 ? 130 : 150 + (i % 2 ? 60 : 0)) : 190 + (i % 2 ? 70 : 0);
+                var R = r0 + s + L, an = kids[i].angle + delta;
+                var x = R * Math.sin(an), y = R * Math.cos(an);
+                if (Math.abs(an) > maxA + 0.4 || clash(placedR, x, y, kids[i].w) || clash(tmp, x, y, kids[i].w)) ok = false;
+                else { tmp.push({ x: x, y: y, w: kids[i].w }); rs.push(R); }
+              }
+              if (ok) return { s: s, rs: rs, tmp: tmp, cost: (s - sMin) + Math.abs(delta) * (r0 + 220) * 0.7, delta: delta };
+            }
+            return null;
+          }
+          var best = null;
+          [0, 0.03, -0.03, 0.06, -0.06, 0.1, -0.1, 0.15, -0.15, 0.22, -0.22, 0.3, -0.3].forEach(function (dl) {
+            var r = evalGroup(dl, 420);
+            if (r && (!best || r.cost < best.cost)) best = r;
+          });
+          if (!best) best = evalGroup(0, 9000);
+          if (!best) {   // cannot happen in practice: accept the plain position
+            best = { s: sMin, rs: kids.map(function (k) { return r0 + sMin + 150; }), tmp: [], delta: 0 };
+          }
+          function turn(nd, dl) { nd.angle += dl; nd.children.forEach(function (c) { turn(c, dl); }); }
+          if (best.delta) kids.forEach(function (nd) { turn(nd, best.delta); });
+          placedR = placedR.concat(best.tmp);
+          kids.forEach(function (nd, i) { nd.r = best.rs[i]; });
+          if (par) par.stem = best.s;
+        });
+      }
+    }
+
+    if (organic && items.length <= 700) packGroups();
 
     function place(scale) {
       var arr = [];
@@ -305,6 +374,7 @@
         x: p.x, y: y, w: nd.w, h: o.nodeH,
         depth: depthIdx, ring: isChain ? 0 : nd.ring,
         angle: isChain ? 0 : nd.angle,
+        stem: isChain ? 0 : (nd.stem || 0) * scale,
         desc: nd.desc, parent: nd.parent || null,
         chain: isChain
       };
