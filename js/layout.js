@@ -293,6 +293,8 @@
           var kids = g.kids.slice().sort(function (a, b) { return a.angle - b.angle; });
           var par = g.par, r0 = par ? par.r : 0;
           var sMin = par ? 70 : 0;
+          // a family stays inside the angle of its parent, so limbs of different families do not cross
+          var lo = par ? par.angle - par.span / 2 - 0.10 : -maxA - 0.4, hi = par ? par.angle + par.span / 2 + 0.10 : maxA + 0.4;
           // try the family at its own angle first, then turned a little to either side; take the
           // cheapest way (short stem, small turn) that leaves every tag clear of the others
           function evalGroup(delta, sCap) {
@@ -302,7 +304,7 @@
                 var L = par ? (kids.length === 1 ? 130 : 150 + (i % 2 ? 60 : 0)) : 190 + (i % 2 ? 70 : 0);
                 var R = r0 + s + L, an = kids[i].angle + delta;
                 var x = R * Math.sin(an), y = R * Math.cos(an);
-                if (Math.abs(an) > maxA + 0.4 || clash(placedR, x, y, kids[i].w) || clash(tmp, x, y, kids[i].w)) ok = false;
+                if (an < lo || an > hi || clash(placedR, x, y, kids[i].w) || clash(tmp, x, y, kids[i].w)) ok = false;
                 else { tmp.push({ x: x, y: y, w: kids[i].w }); rs.push(R); }
               }
               if (ok) return { s: s, rs: rs, tmp: tmp, cost: (s - sMin) + Math.abs(delta) * (r0 + 220) * 0.7, delta: delta };
