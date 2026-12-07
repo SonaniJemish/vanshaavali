@@ -213,13 +213,16 @@
       });
     }
 
+    var BIG = organic && items.length > (o.legacyMax || 80);
     // radius of every ring: big enough that neighbours on the ring do not touch
     var R = [0];
     for (var k = 1; k < byRing.length; k++) {
       var list = (byRing[k] || []).slice().sort(function (a, b) { return a.angle - b.angle; });
       var need = 0;
-      for (var i = 1; i < list.length; i++) {
-        var a = list[i - 1], b = list[i];
+      list.forEach(function (nd, li) { nd.row = li % 2; });
+      var gap = BIG ? 2 : 1;   // big families: tags of a ring sit on two alternating rows, so neighbours of the same row are 2 apart
+      for (var i = gap; i < list.length; i++) {
+        var a = list[i - gap], b = list[i];
         var X = (a.w + b.w) / 2 + o.pad, Y = o.nodeH + o.pad;
         var ds = Math.abs(Math.sin(b.angle) - Math.sin(a.angle));
         var dc = Math.abs(Math.cos(b.angle) - Math.cos(a.angle));
@@ -253,13 +256,15 @@
           var dy = nd.r * Math.cos(nd.angle) - py;
           var dist = Math.sqrt(dx * dx + dy * dy);
           if (dist < minDist) nd.r += (minDist - dist);
+          if (BIG && nd.row) nd.r += o.nodeH + o.pad + 12;   // outer row of the zig-zag
         } else {
           nd.r = base;
         }
         assignRadii(nd.children, nd);
       });
     }
-    if (!(organic && items.length <= 700)) assignRadii(forkChildren, null);
+    var STEMFORK = false;   // big families only
+    if (!STEMFORK) assignRadii(forkChildren, null);
 
 
     /*
@@ -329,7 +334,7 @@
       }
     }
 
-    if (organic && items.length <= 700) packGroups();
+    if (STEMFORK) packGroups();
 
     function place(scale) {
       var arr = [];

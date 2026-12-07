@@ -387,6 +387,7 @@
      * tag: it grows out of the parent's own limb at a different spot for every child (a fishbone,
      * not a trident), so brothers and sisters leave the parent at different heights.
      */
+    var LEGACY_MAX = 80;
     var bezCache = {};
     var kidsOf = {};
     people.forEach(function (pp) {
@@ -406,7 +407,12 @@
       var parentIsFan = q.parent && P[q.parent] && !P[q.parent].chain;
       var uQ = { x: Math.sin(q.a), y: -Math.cos(q.a) };
       var p0, dir;
-      if (parentIsFan) {
+      if (parentIsFan && n <= LEGACY_MAX) {
+        // small/medium family: the limb simply grows out of the parent's tag and bends to the child's tag
+        p0 = { x: par.x, y: par.y };
+        var uPl = { x: Math.sin(par.a), y: -Math.cos(par.a) };
+        dir = uPl;
+      } else if (parentIsFan) {
         var pb = limbBez(q.parent);
         // Fork at the parent's tag, like a real branch: at most two children leave from the same point.
         // Further children leave from lower points of the parent limb (>= 90px apart). The children
