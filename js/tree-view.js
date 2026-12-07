@@ -387,7 +387,7 @@
      * tag: it grows out of the parent's own limb at a different spot for every child (a fishbone,
      * not a trident), so brothers and sisters leave the parent at different heights.
      */
-    var LEGACY_MAX = 80;
+    var LEGACY_MAX = 1e9;   // one design for every size: limb -> tag -> twigs
     var bezCache = {};
     var kidsOf = {};
     people.forEach(function (pp) {
@@ -409,9 +409,9 @@
       var p0, dir;
       if (parentIsFan && n <= LEGACY_MAX) {
         // small/medium family: the limb simply grows out of the parent's tag and bends to the child's tag
-        p0 = { x: par.x, y: par.y };
-        var uPl = { x: Math.sin(par.a), y: -Math.cos(par.a) };
-        dir = uPl;
+        // the twigs start AFTER the parent's tag (where the parent's limb carries on past the tag), never behind it
+        p0 = limbBez(q.parent).p3;
+        dir = { x: Math.sin(par.a), y: -Math.cos(par.a) };
       } else if (parentIsFan) {
         var pb = limbBez(q.parent);
         // Fork at the parent's tag, like a real branch: at most two children leave from the same point.
@@ -434,7 +434,8 @@
         var th = side * clamp(Math.max(Math.abs(phi), 0.5 + 0.3 * inSlot), 0, 1.2);
         dir = { x: tx * Math.cos(th) - ty * Math.sin(th), y: tx * Math.sin(th) + ty * Math.cos(th) };
       } else {
-        p0 = { x: par.x, y: par.y + 36 };   // limbs from the trunk start inside it
+        // limbs from the trunk start just ABOVE the last trunk tag (after the name), not behind it
+        p0 = (q.parent && P[q.parent] && P[q.parent].chain) ? { x: par.x, y: par.y - TAGH / 2 - 4 } : { x: par.x, y: par.y + 36 };
         dir = { x: 0, y: -1 };
       }
       // the tag sits ON the limb; the limb carries on a little way past it (the stem) and forks there
@@ -443,6 +444,10 @@
       var c1 = { x: p0.x + dir.x * k, y: p0.y + dir.y * k };
       var c2 = { x: q.x - uQ.x * k, y: q.y - uQ.y * k };
       var poly = [], cum = [0], M = 40, stem = q.stem || 0;
+      if (q.desc > 0 && !q.chain) {   // the limb runs on to the far edge of its own tag, so the children's twigs begin after the name
+        var eux = Math.max(Math.abs(uQ.x), 0.001), euy = Math.max(Math.abs(uQ.y), 0.001);
+        stem = Math.max(stem, Math.min((q.w || 80) / 2 / eux, TAGH / 2 / euy) + 5);
+      }
       for (var mi = 0; mi <= M; mi++) poly.push(bez(p0, c1, c2, { x: q.x, y: q.y }, mi / M));
       if (stem > 1) for (var si = 1; si <= 6; si++) poly.push({ x: q.x + uQ.x * stem * si / 6, y: q.y + uQ.y * stem * si / 6 });
       for (var pi = 1; pi < poly.length; pi++) {
@@ -471,7 +476,8 @@
         // tapered limb: thick where it leaves the parent, thinner towards the child
         var bw = branchWidth(q.desc);
         // limbs leaving the trunk start exactly as wide as the trunk top, so trunk and limbs join with no step
-        var w0 = parentIsFan ? bw * 1.1 : trunkTopW;
+        var sideOfTrunk = !parentIsFan && q.parent && F.forkId && q.parent !== F.forkId;   // small side twig of a trunk name
+        var w0 = (parentIsFan || sideOfTrunk) ? bw * 1.1 : (q.desc === 0 ? Math.min(trunkTopW, bw * 1.8) : trunkTopW);   // a childless name next to the trunk gets a thin twig, not a wing
         var w1 = Math.max(4, bw * 0.55);
         if (!parentIsFan) forkW0 += w0;
         var N = clamp(Math.ceil(d / 16), 8, 30);
@@ -694,7 +700,7 @@
       /* ---- trunk: flared foot, slight sway, tapering up to the fork ---- */
       var wb = trunkW, fl = trunkW * 0.34;
       var wt = trunkTopW;                    // same value the limbs start with
-      var yb = Yg + 24, yt = C.y - 14;       // the trunk runs up into the fork, hidden under the limbs
+      var yb = Yg + 24, yt = C.y - (F.virtual ? 14 : TAGH / 2 + 12);       // the trunk runs up into the fork, hidden under the limbs
       var rb = rng(hash('bark'));
       var SM = 26;
       var tl = [], tr = [], cen = [];
