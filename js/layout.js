@@ -389,12 +389,12 @@
         while (stack.length) { var c = stack.pop(); (kidsMap[c.nd.id] || []).forEach(function (k) { out2.push(k); stack.push(k); }); }
         return out2;
       };
-      var padPull = 46;   // a clear gap between neighbouring tags
+      var padPull = 26;   // a clear gap between neighbouring tags
       var clash = function (a, b) {
         return Math.abs(a.x - b.x) < (a.nd.w + b.nd.w) / 2 + padPull && Math.abs(a.y - b.y) < o.nodeH + padPull;
       };
       var order = items.slice().sort(function (a, b) { return a.ring - b.ring; });
-      for (var pass = 0; pass < 16; pass++) {
+      for (var pass = 0; pass < 70; pass++) {
         var any = false;
         order.forEach(function (nd) {
           var e = byId[nd.id]; if (!e) return;
@@ -403,7 +403,7 @@
           var forkKid = !nd.parent || (forkNode && nd.parent === forkNode.id);
           var Lmin = forkKid ? 300 : 250;
           if (d <= Lmin + 4) return;
-          var st = Math.min(36, d - Lmin), sx = -vx / d * st, sy = -vy / d * st;
+          var st = Math.min(40, d - Lmin), sx = -vx / d * st, sy = -vy / d * st;
           var sub = subtree(e), inSub = {};
           sub.forEach(function (z) { inSub[z.nd.id] = true; });
           for (var i = 0; i < sub.length; i++) {
