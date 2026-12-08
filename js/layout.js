@@ -401,7 +401,7 @@
           var an = anchorOf(e);
           var vx = e.x - an.x, vy = e.y - an.y, d = Math.sqrt(vx * vx + vy * vy);
           var forkKid = !nd.parent || (forkNode && nd.parent === forkNode.id);
-          var Lmin = forkKid ? 300 : 250;
+          var Lmin = forkKid ? 340 : 285;
           if (d <= Lmin + 4) return;
           var st = Math.min(40, d - Lmin), sx = -vx / d * st, sy = -vy / d * st;
           var sub = subtree(e), inSub = {};
