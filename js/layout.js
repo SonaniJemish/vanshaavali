@@ -367,6 +367,61 @@
       placed = place(scale);
     }
 
+    // Big families: pull every family in towards its parent (whole sub-families move together), as far as the
+    // tags allow. So the twigs of one parent stay short and equally long, and nothing ever overlaps.
+    var pulled = false;
+    if (BIG && items.length <= 700) {
+      pulled = true;
+      var byId = {}, kidsMap = {};
+      placed.forEach(function (e) { byId[e.nd.id] = e; });
+      placed.forEach(function (e) {
+        var pid = e.nd.parent || null;
+        (kidsMap[pid || '_'] = kidsMap[pid || '_'] || []).push(e);
+      });
+      var isChainId = {}; chain.forEach(function (c) { isChainId[c.id] = true; });
+      var forkE = forkNode ? byId[forkNode.id] : null;
+      var anchorOf = function (e) {
+        var pe = e.nd.parent ? byId[e.nd.parent] : null;
+        return pe || { x: 0, y: centerY };
+      };
+      var subtree = function (e) {
+        var out2 = [e], stack = [e];
+        while (stack.length) { var c = stack.pop(); (kidsMap[c.nd.id] || []).forEach(function (k) { out2.push(k); stack.push(k); }); }
+        return out2;
+      };
+      var padPull = 12;
+      var clash = function (a, b) {
+        return Math.abs(a.x - b.x) < (a.nd.w + b.nd.w) / 2 + padPull && Math.abs(a.y - b.y) < o.nodeH + padPull;
+      };
+      var order = items.slice().sort(function (a, b) { return a.ring - b.ring; });
+      for (var pass = 0; pass < 16; pass++) {
+        var any = false;
+        order.forEach(function (nd) {
+          var e = byId[nd.id]; if (!e) return;
+          var an = anchorOf(e);
+          var vx = e.x - an.x, vy = e.y - an.y, d = Math.sqrt(vx * vx + vy * vy);
+          var forkKid = !nd.parent || (forkNode && nd.parent === forkNode.id);
+          var Lmin = forkKid ? 250 : 200;
+          if (d <= Lmin + 4) return;
+          var st = Math.min(36, d - Lmin), sx = -vx / d * st, sy = -vy / d * st;
+          var sub = subtree(e), inSub = {};
+          sub.forEach(function (z) { inSub[z.nd.id] = true; });
+          for (var i = 0; i < sub.length; i++) {
+            var z = sub[i], nz = { x: z.x + sx, y: z.y + sy, nd: z.nd };
+            if (nz.y < 80) return;                                   // never under the ground line
+            for (var j = 0; j < placed.length; j++) {
+              var w2 = placed[j];
+              if (inSub[w2.nd.id]) continue;
+              if (clash(nz, w2)) return;
+            }
+          }
+          sub.forEach(function (z) { z.x += sx; z.y += sy; });
+          any = true;
+        });
+        if (!any) break;
+      }
+    }
+
     var minY = Infinity;
     placed.forEach(function (p) { minY = Math.min(minY, p.y - o.nodeH / 2); });
     var lift = Math.max(0, 80 - minY);
@@ -380,7 +435,7 @@
       out.pos[nd.id] = {
         x: p.x, y: y, w: nd.w, h: o.nodeH,
         depth: depthIdx, ring: isChain ? 0 : nd.ring,
-        angle: isChain ? 0 : nd.angle,
+        angle: isChain ? 0 : (pulled ? Math.atan2(p.x, y - lift - centerY) : nd.angle),
         stem: isChain ? 0 : (nd.stem || 0) * scale,
         desc: nd.desc, parent: nd.parent || null,
         chain: isChain
