@@ -411,7 +411,20 @@
         // small/medium family: the limb simply grows out of the parent's tag and bends to the child's tag
         // the twigs start AFTER the parent's tag (where the parent's limb carries on past the tag), never behind it
         p0 = limbBez(q.parent).p3;
-        dir = { x: Math.sin(par.a), y: -Math.cos(par.a) };
+        var pu = { x: Math.sin(par.a), y: -Math.cos(par.a) }, pv = { x: -pu.y, y: pu.x };
+        // children leave side by side across the parent's limb (leftmost child at the left ...) and each one
+        // already points towards its own tag, so a bundle of twigs fans out cleanly instead of knotting
+        var sb = kidsOf[q.parent] || [];
+        var latOf = function (zid) { return (P[zid].x - p0.x) * pv.x + (P[zid].y - p0.y) * pv.y; };
+        var myLat = latOf(id), rk = 0;
+        sb.forEach(function (zid) { if (zid !== id && (latOf(zid) < myLat || (latOf(zid) === myLat && zid < id))) rk++; });
+        if (sb.length > 1) {
+          var off = (rk / (sb.length - 1) - 0.5) * Math.min(110, 24 * (sb.length - 1));
+          p0 = { x: p0.x + pv.x * off, y: p0.y + pv.y * off };
+        }
+        var fgx = q.x - p0.x, fgy = q.y - p0.y, fgl = Math.sqrt(fgx * fgx + fgy * fgy) || 1;
+        var fdx = pu.x * 0.35 + fgx / fgl, fdy = pu.y * 0.35 + fgy / fgl, fdl = Math.sqrt(fdx * fdx + fdy * fdy) || 1;
+        dir = { x: fdx / fdl, y: fdy / fdl };
       } else if (parentIsFan) {
         var pb = limbBez(q.parent);
         // Fork at the parent's tag, like a real branch: at most two children leave from the same point.
@@ -436,7 +449,16 @@
       } else {
         // limbs from the trunk start just ABOVE the last trunk tag (after the name), not behind it
         p0 = (q.parent && P[q.parent] && P[q.parent].chain) ? { x: par.x, y: par.y - TAGH / 2 - 4 } : { x: par.x, y: par.y + 36 };
-        dir = { x: 0, y: -1 };
+        // several limbs leave the trunk top: they start side by side across its width (left child on the left ...)
+        // and each one leaves already pointing towards its own tag, so they fan out instead of twisting around each other
+        var fk = people.filter(function (z) { var zq = P[z.id]; return !zq.chain && (zq.parent ? P[zq.parent] && P[zq.parent].chain : true) && z.id !== id; });
+        var left = 0, tot = 1;
+        fk.forEach(function (z) { tot++; if (P[z.id].x < q.x || (P[z.id].x === q.x && z.id < id)) left++; });
+        if (tot > 1) p0 = { x: p0.x + (tot > 1 ? (left / (tot - 1) - 0.5) * trunkTopW * 0.7 : 0), y: p0.y };
+        var tcx = q.x - p0.x, tcy = q.y - p0.y, tcl = Math.sqrt(tcx * tcx + tcy * tcy) || 1;
+        var upness = clamp(-tcy / tcl, 0, 1);   // 1 = the tag is straight above
+        var dx0 = tcx / tcl, dy0 = tcy / tcl - 0.5 * upness, dl0 = Math.sqrt(dx0 * dx0 + dy0 * dy0) || 1;
+        dir = { x: dx0 / dl0, y: dy0 / dl0 };
       }
       // the tag sits ON the limb; the limb carries on a little way past it (the stem) and forks there
       var d1 = Math.sqrt((q.x - p0.x) * (q.x - p0.x) + (q.y - p0.y) * (q.y - p0.y));
@@ -477,7 +499,7 @@
         var bw = branchWidth(q.desc);
         // limbs leaving the trunk start exactly as wide as the trunk top, so trunk and limbs join with no step
         var sideOfTrunk = !parentIsFan && q.parent && F.forkId && q.parent !== F.forkId;   // small side twig of a trunk name
-        var w0 = (parentIsFan || sideOfTrunk) ? bw * 1.1 : (q.desc === 0 ? Math.min(trunkTopW, bw * 1.8) : trunkTopW);   // a childless name next to the trunk gets a thin twig, not a wing
+        var w0 = (parentIsFan || sideOfTrunk) ? bw * 1.1 * (parentIsFan ? clamp(2.4 / Math.max(1, (kidsOf[q.parent] || []).length), 0.55, 1) : 1) : (q.desc === 0 ? Math.min(trunkTopW, bw * 1.8) : trunkTopW);   // a childless name next to the trunk gets a thin twig, not a wing
         var w1 = Math.max(6, bw * 0.7);
         if (!parentIsFan) forkW0 += w0;
         var N = clamp(Math.ceil(d / 16), 8, 30);

@@ -421,9 +421,9 @@
         if (!any) break;
       }
       // final polish: wherever two tags are still closer than the gap, push them a little apart
-      var G2 = 74, isFixed = {};
+      var G2 = 110, isFixed = {};
       chain.forEach(function (c) { isFixed[c.id] = true; });
-      for (var it2 = 0; it2 < 160; it2++) {
+      for (var it2 = 0; it2 < 300; it2++) {
         var moved2 = false;
         for (var a1 = 0; a1 < placed.length; a1++) {
           for (var b1 = a1 + 1; b1 < placed.length; b1++) {
