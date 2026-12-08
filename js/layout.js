@@ -389,7 +389,7 @@
         while (stack.length) { var c = stack.pop(); (kidsMap[c.nd.id] || []).forEach(function (k) { out2.push(k); stack.push(k); }); }
         return out2;
       };
-      var padPull = 34;   // a clear gap between neighbouring tags
+      var padPull = 46;   // a clear gap between neighbouring tags
       var clash = function (a, b) {
         return Math.abs(a.x - b.x) < (a.nd.w + b.nd.w) / 2 + padPull && Math.abs(a.y - b.y) < o.nodeH + padPull;
       };
@@ -419,6 +419,27 @@
           any = true;
         });
         if (!any) break;
+      }
+      // final polish: wherever two tags are still closer than the gap, push them a little apart
+      var G2 = 46, isFixed = {};
+      chain.forEach(function (c) { isFixed[c.id] = true; });
+      for (var it2 = 0; it2 < 80; it2++) {
+        var moved2 = false;
+        for (var a1 = 0; a1 < placed.length; a1++) {
+          for (var b1 = a1 + 1; b1 < placed.length; b1++) {
+            var A = placed[a1], B = placed[b1];
+            var ox = (A.nd.w + B.nd.w) / 2 + G2 - Math.abs(A.x - B.x), oy = o.nodeH + G2 - Math.abs(A.y - B.y);
+            if (ox <= 0 || oy <= 0) continue;
+            var fa = isFixed[A.nd.id], fb = isFixed[B.nd.id];
+            if (fa && fb) continue;
+            var wa2 = fa ? 0 : (fb ? 1 : 0.5), wb2 = fb ? 0 : (fa ? 1 : 0.5);
+            if (ox < oy) { var sx2 = A.x <= B.x ? -1 : 1; A.x += sx2 * ox * wa2; B.x -= sx2 * ox * wb2; }
+            else { var sy2 = A.y <= B.y ? -1 : 1; A.y += sy2 * oy * wa2; B.y -= sy2 * oy * wb2; }
+            moved2 = true;
+          }
+        }
+        placed.forEach(function (e) { if (!isFixed[e.nd.id] && e.y < 80) e.y = 80; });
+        if (!moved2) break;
       }
     }
 
