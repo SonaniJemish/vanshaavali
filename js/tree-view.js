@@ -478,7 +478,7 @@
         // limbs leaving the trunk start exactly as wide as the trunk top, so trunk and limbs join with no step
         var sideOfTrunk = !parentIsFan && q.parent && F.forkId && q.parent !== F.forkId;   // small side twig of a trunk name
         var w0 = (parentIsFan || sideOfTrunk) ? bw * 1.1 : (q.desc === 0 ? Math.min(trunkTopW, bw * 1.8) : trunkTopW);   // a childless name next to the trunk gets a thin twig, not a wing
-        var w1 = Math.max(4, bw * 0.55);
+        var w1 = Math.max(6, bw * 0.7);
         if (!parentIsFan) forkW0 += w0;
         var N = clamp(Math.ceil(d / 16), 8, 30);
         var pts = [], ws = [], wsMid = [], wsHi = [];
@@ -785,6 +785,8 @@
         '<ellipse cx="' + r1(ox + wb * 0.05) + '" cy="' + r1(yb - 12) + '" rx="' + r1(wb * 0.1) + '" ry="11"/></g>');
       out.push(trunk.join(''));
 
+      // the little leaf sprays at the tips go UNDER the limbs: a branch is never hidden behind leaves
+      out.push('<g filter="url(#ft-vibrant)">' + sprigLeaves.join('') + '</g>');
       /* ---- limbs: dark outline first, then wood, then light edge and bark ---- */
       out.push('<path d="' + branchDark.join('') + '" fill="' + WOOD_DARK + '"/>');
       if (branchMid.length) out.push('<path d="' + branchMid.join('') + '" fill="' + WOOD + '"/>');
@@ -807,7 +809,6 @@
         out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="' + WOOD_DARK + '" stroke-width="2.8" stroke-linecap="round"/>');
         out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="#8a6840" stroke-width="1.5" stroke-linecap="round"/>');
       }
-      out.push('<g filter="url(#ft-vibrant)">' + sprigLeaves.join('') + '</g>');
     }
 
     /* ---------- ground: soft grass only ---------- */

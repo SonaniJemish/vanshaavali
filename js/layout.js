@@ -389,7 +389,7 @@
         while (stack.length) { var c = stack.pop(); (kidsMap[c.nd.id] || []).forEach(function (k) { out2.push(k); stack.push(k); }); }
         return out2;
       };
-      var padPull = 12;
+      var padPull = 34;   // a clear gap between neighbouring tags
       var clash = function (a, b) {
         return Math.abs(a.x - b.x) < (a.nd.w + b.nd.w) / 2 + padPull && Math.abs(a.y - b.y) < o.nodeH + padPull;
       };
@@ -401,7 +401,7 @@
           var an = anchorOf(e);
           var vx = e.x - an.x, vy = e.y - an.y, d = Math.sqrt(vx * vx + vy * vy);
           var forkKid = !nd.parent || (forkNode && nd.parent === forkNode.id);
-          var Lmin = forkKid ? 250 : 200;
+          var Lmin = forkKid ? 300 : 250;
           if (d <= Lmin + 4) return;
           var st = Math.min(36, d - Lmin), sx = -vx / d * st, sy = -vy / d * st;
           var sub = subtree(e), inSub = {};
