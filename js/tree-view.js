@@ -394,8 +394,14 @@
         var uQ = { x: Math.sin(q.a), y: -Math.cos(q.a) };
         var d = Math.sqrt((q.x - par.x) * (q.x - par.x) + (q.y - par.y) * (q.y - par.y));
         var k = d * 0.42;
-        var p0 = { x: par.x, y: par.y + (parentIsFan ? 0 : 36) };   // limbs from the trunk start inside it
-        var c1 = { x: par.x + uP.x * k, y: par.y + uP.y * k };
+        // a parent's limb runs on THROUGH its tag to the tag's far edge; the twigs to its children fan out from there
+        var edgeP = 0;
+        if (parentIsFan) {
+          var eux = Math.max(Math.abs(uP.x), 0.001), euy = Math.max(Math.abs(uP.y), 0.001);
+          edgeP = Math.min((par.w || 80) / 2 / eux, TAGH / 2 / euy) + 6;
+        }
+        var p0 = { x: par.x + uP.x * edgeP, y: par.y + uP.y * edgeP + (parentIsFan ? 0 : 36) };   // limbs from the trunk start inside it
+        var c1 = { x: p0.x + uP.x * k, y: p0.y + uP.y * k };
         var c2 = { x: q.x - uQ.x * k, y: q.y - uQ.y * k };
         var p3 = { x: q.x, y: q.y };
 
@@ -448,11 +454,11 @@
         var tAng = Math.atan2(tn.y - tp.y, tn.x - tp.x);
 
         // thick limbs: the name tag tilts along the limb (only when the limb is not close to vertical)
-        if (q.desc >= 3) {
+        {
           var deg = tAng * 180 / Math.PI;
           while (deg > 90) deg -= 180;
           while (deg < -90) deg += 180;
-          if (Math.abs(deg) <= 50) q.rot = clamp(deg * 0.7, -30, 30);
+          q.rot = clamp(deg * 0.9, -62, 62);    // every name tag lies along its own limb
         }
 
         // twigs with foliage sprays only at outer leaf-end tips (never floating on top of thick limbs)
