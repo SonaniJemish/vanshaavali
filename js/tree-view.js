@@ -336,7 +336,7 @@
     var tags = [];
     people.forEach(function (p) {
       var q = F.pos[p.id];
-      P[p.id] = { x: SX(q.x), y: SY(q.y), a: q.angle, stem: q.stem || 0, chain: q.chain, desc: q.desc, parent: q.parent, w: q.w, rot: 0 };
+      P[p.id] = { x: SX(q.x), y: SY(q.y), a: q.angle, chain: q.chain, desc: q.desc, parent: q.parent, w: q.w, rot: 0 };
     });
 
     var branchDark = [], branchMid = [], branchHi = [], branchBark = [], twigPaths = [], sprigLeaves = [];
@@ -382,131 +382,34 @@
       G.cur = G.back;
     }
 
-    /*
-     * Shape of the limb that carries a person's tag. A child limb does NOT start from the parent's
-     * tag: it grows out of the parent's own limb at a different spot for every child (a fishbone,
-     * not a trident), so brothers and sisters leave the parent at different heights.
-     */
-    var LEGACY_MAX = 1e9;   // one design for every size: limb -> tag -> twigs
-    var bezCache = {};
-    var kidsOf = {};
-    people.forEach(function (pp) {
-      var qq = P[pp.id];
-      if (qq.chain || !qq.parent || !P[qq.parent] || P[qq.parent].chain) return;
-      (kidsOf[qq.parent] = kidsOf[qq.parent] || []).push(pp.id);
-    });
-    Object.keys(kidsOf).forEach(function (pid) {
-      kidsOf[pid].sort(function (a, b) {
-        return Math.abs(P[b].a - P[pid].a) - Math.abs(P[a].a - P[pid].a) || (P[a].a - P[b].a);
-      });
-    });
-    function limbBez(id) {
-      if (bezCache[id]) return bezCache[id];
-      var q = P[id];
-      var par = q.parent && P[q.parent] ? P[q.parent] : C;
-      var parentIsFan = q.parent && P[q.parent] && !P[q.parent].chain;
-      var uQ = { x: Math.sin(q.a), y: -Math.cos(q.a) };
-      var p0, dir;
-      if (parentIsFan && n <= LEGACY_MAX) {
-        // small/medium family: the limb simply grows out of the parent's tag and bends to the child's tag
-        // the twigs start AFTER the parent's tag (where the parent's limb carries on past the tag), never behind it
-        p0 = limbBez(q.parent).p3;
-        var pu = { x: Math.sin(par.a), y: -Math.cos(par.a) }, pv = { x: -pu.y, y: pu.x };
-        // children leave side by side across the parent's limb (leftmost child at the left ...) and each one
-        // already points towards its own tag, so a bundle of twigs fans out cleanly instead of knotting
-        var sb = kidsOf[q.parent] || [];
-        var latOf = function (zid) { return (P[zid].x - p0.x) * pv.x + (P[zid].y - p0.y) * pv.y; };
-        var myLat = latOf(id), rk = 0;
-        sb.forEach(function (zid) { if (zid !== id && (latOf(zid) < myLat || (latOf(zid) === myLat && zid < id))) rk++; });
-        if (sb.length > 1) {
-          var off = (rk / (sb.length - 1) - 0.5) * Math.min(110, 24 * (sb.length - 1));
-          p0 = { x: p0.x + pv.x * off, y: p0.y + pv.y * off };
-        }
-        var fgx = q.x - p0.x, fgy = q.y - p0.y, fgl = Math.sqrt(fgx * fgx + fgy * fgy) || 1;
-        var fdx = pu.x * 0.35 + fgx / fgl, fdy = pu.y * 0.35 + fgy / fgl, fdl = Math.sqrt(fdx * fdx + fdy * fdy) || 1;
-        dir = { x: fdx / fdl, y: fdy / fdl };
-      } else if (parentIsFan) {
-        var pb = limbBez(q.parent);
-        // Fork at the parent's tag, like a real branch: at most two children leave from the same point.
-        // Further children leave from lower points of the parent limb (>= 90px apart). The children
-        // that bend furthest away leave lowest, the straightest ones at the tag, so limbs never cross.
-        var sibs = kidsOf[q.parent];
-        var rank = sibs.indexOf(id), nS = sibs.length;
-        var fromTip = nS - 1 - rank;                 // 0 = straightest child
-        var slot = Math.floor(fromTip / 2), inSlot = fromTip % 2;
-        var ta = clamp(1 - slot * 90 / Math.max(120, pb.d), 0.15, 1);
-        p0 = pb.at(ta);
-        var pa = pb.at(Math.max(0, ta - 0.03));
-        var tl = Math.sqrt((p0.x - pa.x) * (p0.x - pa.x) + (p0.y - pa.y) * (p0.y - pa.y)) || 1;
-        var tx = (p0.x - pa.x) / tl, ty = (p0.y - pa.y) / tl;
-        // leave the parent with a clear angle on the side of the own tag; bend back to the tag afterwards
-        var gx = q.x - p0.x, gy = q.y - p0.y, gl = Math.sqrt(gx * gx + gy * gy) || 1;
-        gx /= gl; gy /= gl;
-        var phi = Math.atan2(tx * gy - ty * gx, tx * gx + ty * gy);
-        var side = Math.abs(phi) > 0.1 ? (phi > 0 ? 1 : -1) : (inSlot ? 1 : -1);
-        var th = side * clamp(Math.max(Math.abs(phi), 0.5 + 0.3 * inSlot), 0, 1.2);
-        dir = { x: tx * Math.cos(th) - ty * Math.sin(th), y: tx * Math.sin(th) + ty * Math.cos(th) };
-      } else {
-        // limbs from the trunk start just ABOVE the last trunk tag (after the name), not behind it
-        p0 = (q.parent && P[q.parent] && P[q.parent].chain) ? { x: par.x, y: par.y - TAGH / 2 - 4 } : { x: par.x, y: par.y + 36 };
-        // several limbs leave the trunk top: they start side by side across its width (left child on the left ...)
-        // and each one leaves already pointing towards its own tag, so they fan out instead of twisting around each other
-        var fk = people.filter(function (z) { var zq = P[z.id]; return !zq.chain && (zq.parent ? P[zq.parent] && P[zq.parent].chain : true) && z.id !== id; });
-        var left = 0, tot = 1;
-        fk.forEach(function (z) { tot++; if (P[z.id].x < q.x || (P[z.id].x === q.x && z.id < id)) left++; });
-        if (tot > 1) p0 = { x: p0.x + (tot > 1 ? (left / (tot - 1) - 0.5) * trunkTopW * 0.7 : 0), y: p0.y };
-        var tcx = q.x - p0.x, tcy = q.y - p0.y, tcl = Math.sqrt(tcx * tcx + tcy * tcy) || 1;
-        var upness = clamp(-tcy / tcl, 0, 1);   // 1 = the tag is straight above
-        var dx0 = tcx / tcl, dy0 = tcy / tcl - 0.5 * upness, dl0 = Math.sqrt(dx0 * dx0 + dy0 * dy0) || 1;
-        dir = { x: dx0 / dl0, y: dy0 / dl0 };
-      }
-      // the tag sits ON the limb; the limb carries on a little way past it (the stem) and forks there
-      var d1 = Math.sqrt((q.x - p0.x) * (q.x - p0.x) + (q.y - p0.y) * (q.y - p0.y));
-      var k = d1 * 0.42;
-      var c1 = { x: p0.x + dir.x * k, y: p0.y + dir.y * k };
-      var c2 = { x: q.x - uQ.x * k, y: q.y - uQ.y * k };
-      var poly = [], cum = [0], M = 40, stem = q.stem || 0;
-      if (q.desc > 0 && !q.chain) {   // the limb runs on to the far edge of its own tag, so the children's twigs begin after the name
-        var eux = Math.max(Math.abs(uQ.x), 0.001), euy = Math.max(Math.abs(uQ.y), 0.001);
-        stem = Math.max(stem, Math.min((q.w || 80) / 2 / eux, TAGH / 2 / euy) + 5);
-      }
-      for (var mi = 0; mi <= M; mi++) poly.push(bez(p0, c1, c2, { x: q.x, y: q.y }, mi / M));
-      if (stem > 1) for (var si = 1; si <= 6; si++) poly.push({ x: q.x + uQ.x * stem * si / 6, y: q.y + uQ.y * stem * si / 6 });
-      for (var pi = 1; pi < poly.length; pi++) {
-        cum.push(cum[pi - 1] + Math.sqrt((poly[pi].x - poly[pi - 1].x) * (poly[pi].x - poly[pi - 1].x) + (poly[pi].y - poly[pi - 1].y) * (poly[pi].y - poly[pi - 1].y)));
-      }
-      var total = cum[cum.length - 1] || 1;
-      function at(t) {
-        var sd = clamp(t, 0, 1) * total, lo = 0;
-        while (lo < cum.length - 2 && cum[lo + 1] < sd) lo++;
-        var seg = cum[lo + 1] - cum[lo] || 1, f = (sd - cum[lo]) / seg;
-        return { x: poly[lo].x + (poly[lo + 1].x - poly[lo].x) * f, y: poly[lo].y + (poly[lo + 1].y - poly[lo].y) * f };
-      }
-      return (bezCache[id] = { d: total, p0: p0, at: at, p3: poly[poly.length - 1] });
-    }
-
     if (has) {
       people.forEach(function (p) {
         var q = P[p.id];
         if (q.chain) return;
         var rnd = rng(hash(p.id));
 
+        var par = q.parent && P[q.parent] ? P[q.parent] : C;
         var parentIsFan = q.parent && P[q.parent] && !P[q.parent].chain;
-        var lb = limbBez(p.id);
-        var d = lb.d, p0 = lb.p0;
+        var uP = parentIsFan ? { x: Math.sin(par.a), y: -Math.cos(par.a) } : { x: 0, y: -1 };
+        var uQ = { x: Math.sin(q.a), y: -Math.cos(q.a) };
+        var d = Math.sqrt((q.x - par.x) * (q.x - par.x) + (q.y - par.y) * (q.y - par.y));
+        var k = d * 0.42;
+        var p0 = { x: par.x, y: par.y + (parentIsFan ? 0 : 36) };   // limbs from the trunk start inside it
+        var c1 = { x: par.x + uP.x * k, y: par.y + uP.y * k };
+        var c2 = { x: q.x - uQ.x * k, y: q.y - uQ.y * k };
+        var p3 = { x: q.x, y: q.y };
 
         // tapered limb: thick where it leaves the parent, thinner towards the child
         var bw = branchWidth(q.desc);
         // limbs leaving the trunk start exactly as wide as the trunk top, so trunk and limbs join with no step
-        var sideOfTrunk = !parentIsFan && q.parent && F.forkId && q.parent !== F.forkId;   // small side twig of a trunk name
-        var w0 = (parentIsFan || sideOfTrunk) ? bw * 1.1 * (parentIsFan ? clamp(2.4 / Math.max(1, (kidsOf[q.parent] || []).length), 0.55, 1) : 1) : (q.desc === 0 ? Math.min(trunkTopW, bw * 1.8) : trunkTopW);   // a childless name next to the trunk gets a thin twig, not a wing
-        var w1 = Math.max(6, bw * 0.7);
+        var w0 = parentIsFan ? bw * 1.1 : trunkTopW;
+        var w1 = Math.max(4, bw * 0.55);
         if (!parentIsFan) forkW0 += w0;
         var N = clamp(Math.ceil(d / 16), 8, 30);
         var pts = [], ws = [], wsMid = [], wsHi = [];
         for (var i = 0; i <= N; i++) {
           var t = i / N;
-          pts.push(lb.at(t));
+          pts.push(bez(p0, c1, c2, p3, t));
           var wi = lerp(w0, w1, Math.pow(t, 0.8));
           ws.push(wi + 5 * Math.min(1, i / 4));
           wsMid.push(wi);
@@ -517,7 +420,7 @@
         var midD = ribbon(pts, wsMid);
         if (AS && n <= 300) {
           // the bark grooves must run along the limb: turn the picture to the limb direction
-          var ref = lb.at(parentIsFan ? 0.5 : 0.08);  // limbs from the trunk leave it straight up: grooves match the trunk
+          var ref = bez(p0, c1, c2, p3, parentIsFan ? 0.5 : 0.08);  // limbs from the trunk leave it straight up: grooves match the trunk
           limbTex.push({ d: midD, a: Math.atan2(ref.y - p0.y, ref.x - p0.x) * 180 / Math.PI - 90, px: p0.x, py: p0.y });
         } else if (AS) {
           barkShared.push(midD);               // very big trees: one shared picture for all limbs (same colour)
@@ -564,7 +467,7 @@
         var steps = Math.min(maxMid, Math.floor(d / 115));
         for (var s = 1; s <= steps; s++) {
           var bt = 0.24 + 0.66 * s / (steps + 1);
-          var pt = lb.at(bt);
+          var pt = bez(p0, c1, c2, p3, bt);
           anchors.push({ x: pt.x, y: pt.y, r: 64 + rnd() * 30, leaves: Math.round(nodeLeaves * 0.48) });
         }
         var endR = q.desc === 0 ? (92 + rnd() * 34) : (72 + rnd() * 26);
@@ -722,7 +625,7 @@
       /* ---- trunk: flared foot, slight sway, tapering up to the fork ---- */
       var wb = trunkW, fl = trunkW * 0.34;
       var wt = trunkTopW;                    // same value the limbs start with
-      var yb = Yg + 24, yt = C.y - (F.virtual ? 14 : TAGH / 2 + 12);       // the trunk runs up into the fork, hidden under the limbs
+      var yb = Yg + 24, yt = C.y - 14;       // the trunk runs up into the fork, hidden under the limbs
       var rb = rng(hash('bark'));
       var SM = 26;
       var tl = [], tr = [], cen = [];
@@ -807,8 +710,6 @@
         '<ellipse cx="' + r1(ox + wb * 0.05) + '" cy="' + r1(yb - 12) + '" rx="' + r1(wb * 0.1) + '" ry="11"/></g>');
       out.push(trunk.join(''));
 
-      // the little leaf sprays at the tips go UNDER the limbs: a branch is never hidden behind leaves
-      out.push('<g filter="url(#ft-vibrant)">' + sprigLeaves.join('') + '</g>');
       /* ---- limbs: dark outline first, then wood, then light edge and bark ---- */
       out.push('<path d="' + branchDark.join('') + '" fill="' + WOOD_DARK + '"/>');
       if (branchMid.length) out.push('<path d="' + branchMid.join('') + '" fill="' + WOOD + '"/>');
@@ -831,6 +732,7 @@
         out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="' + WOOD_DARK + '" stroke-width="2.8" stroke-linecap="round"/>');
         out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="#8a6840" stroke-width="1.5" stroke-linecap="round"/>');
       }
+      out.push('<g filter="url(#ft-vibrant)">' + sprigLeaves.join('') + '</g>');
     }
 
     /* ---------- ground: soft grass only ---------- */
