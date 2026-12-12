@@ -2,7 +2,7 @@
   "name": "Pitrunama",
   "short_name": "Pitrunama",
   "description": "Your family tree, grown generation by generation.",
-  "start_url": "./#skipintro",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f4efe2",
   "theme_color": "#2f6b3a",

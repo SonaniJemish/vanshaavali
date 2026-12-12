@@ -1,7 +1,7 @@
 /* ---------- Pitrunama intro: a tree grows while you scroll ---------- */
 #intro {
   position: fixed; inset: 0; z-index: 1000;
-  overflow-y: auto; overflow-x: hidden;
+  overflow: hidden; touch-action: none;
   overscroll-behavior: contain;
   background: #f3efe0;
   color: #22361f;
@@ -31,12 +31,6 @@
 }
 .intro-badge { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .24em; font-size: 12px; color: #3d5a38; text-transform: uppercase; }
 .intro-badge img { width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 2px 8px rgba(38, 88, 45, .3); }
-.intro-skip {
-  border: 1px solid rgba(47, 93, 52, .35); background: rgba(255, 255, 255, .55);
-  color: #2f5d34; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em;
-  padding: 8px 16px; border-radius: 999px; cursor: pointer; backdrop-filter: blur(6px);
-}
-.intro-skip:hover { background: #fff; }
 
 :root { --tsize: min(10.4vw, 21vh, 170px); }
 .intro-title {
@@ -59,6 +53,7 @@
   width: min(118vw, 1000px, 150vh); aspect-ratio: 460 / 360;
   transform: translateX(-50%);
   mix-blend-mode: multiply;
+  filter: blur(2.6px) saturate(1.08);
   -webkit-mask-image: linear-gradient(#000 82%, transparent 99%);
   mask-image: linear-gradient(#000 82%, transparent 99%);
   pointer-events: none;
@@ -102,3 +97,29 @@
   #intro, #intro.leaving { transition-duration: .01s; }
   .intro-hint i { animation: none; }
 }
+
+/* ---------- glass ---------- */
+.intro-stage::after {            /* soft coloured light blobs, so the glass has something to blur */
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(28% 26% at 18% 28%, rgba(120, 180, 110, .42), transparent 70%),
+    radial-gradient(26% 30% at 84% 62%, rgba(232, 196, 120, .38), transparent 70%),
+    radial-gradient(30% 24% at 62% 12%, rgba(150, 200, 170, .35), transparent 70%);
+}
+.intro-glass {
+  position: absolute; left: 50%; top: 9vh; bottom: 3.5vh; z-index: 0; width: min(94vw, 1120px);
+  transform: translateX(-50%); border-radius: 36px; pointer-events: none;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .22) 55%, rgba(255, 255, 255, .38));
+  border: 1px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 30px 80px rgba(38, 88, 45, .16), 0 2px 0 rgba(255, 255, 255, .9) inset, 0 -1px 0 rgba(255, 255, 255, .4) inset;
+  -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+}
+.intro-badge { padding: 8px 14px 8px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .8);
+  background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.intro-cta {
+  background: linear-gradient(145deg, rgba(60, 130, 70, .72), rgba(38, 94, 50, .62)) !important;
+  border: 1px solid rgba(255, 255, 255, .55) !important;
+  box-shadow: 0 12px 34px rgba(38, 88, 45, .35), 0 1px 0 rgba(255, 255, 255, .55) inset !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+}
+@media (max-width: 640px) { .intro-glass { top: 8vh; bottom: 2.5vh; width: 92vw; border-radius: 28px; } }

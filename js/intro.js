@@ -1,25 +1,20 @@
 /* Pitrunama intro page.
- * A tree grows from a seed while you scroll (or by itself if you wait a moment).
+ * Mandatory: a tree grows from a seed BY ITSELF. No skip, no scrolling through it.
+ * Only when the animation ends does the "open your tree" button appear.
  * 80 small frames are drawn on a canvas, so it is smooth on every phone.
- * Everything is optional: if anything fails, the intro just closes and the app is there. */
+ * Only safety valve: if no frame can be loaded at all, the app opens (so nobody is stuck). */
 (function () {
   'use strict';
   var intro = document.getElementById('intro');
   if (!intro) return;
 
-  var KEY = 'pitrunama-intro-seen';
-  function seen() { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-  function markSeen() { try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ } }
-
   function close(now) {
-    markSeen();
     document.body.classList.remove('intro-open');
     if (now) { intro.remove(); return; }
     intro.classList.add('leaving');
     setTimeout(function () { if (intro.parentNode) intro.remove(); }, 900);
   }
 
-  if (seen() || /[#&?]skipintro\b/.test(location.href)) { close(true); return; }
   document.body.classList.add('intro-open');
 
   var N = 80, FRAMES = [], loaded = 0;
@@ -27,7 +22,6 @@
   var ctx = canvas.getContext('2d');
   var titleLetters = intro.querySelectorAll('.intro-title span');
   var subEl = intro.querySelector('.intro-sub');
-  var hintEl = intro.querySelector('.intro-hint');
   var ctaEl = intro.querySelector('.intro-cta');
   var loadEl = intro.querySelector('.intro-load');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -72,7 +66,6 @@
     var c = clamp((p - 0.8) / 0.12, 0, 1);
     ctaEl.style.setProperty('--o', c.toFixed(3));
     ctaEl.classList.toggle('on', c > 0.6);
-    hintEl.style.setProperty('--o', clamp(1 - p / 0.06, 0, 1).toFixed(3));
     return p;
   }
 
@@ -84,21 +77,19 @@
   intro.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', function () { lastIdx = -1; onScroll(); });
 
-  // ---- gentle auto-play: if nobody touches anything, the tree grows by itself ----
-  var userTouched = false, autoTimer = 0, autoRaf = 0;
-  function stopAuto() { userTouched = true; clearTimeout(autoTimer); if (autoRaf) cancelAnimationFrame(autoRaf); autoRaf = 0; }
-  ['wheel', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
-    intro.addEventListener(ev, stopAuto, { passive: true });
-    window.addEventListener(ev, function (e) { if (ev === 'keydown') stopAuto(); }, { passive: true });
+  // ---- the intro plays by itself; the visitor cannot scroll, swipe or key through it ----
+  function block(e) { e.preventDefault(); }
+  ['wheel', 'touchmove'].forEach(function (ev) { intro.addEventListener(ev, block, { passive: false }); });
+  window.addEventListener('keydown', function (e) {
+    if (document.body.classList.contains('intro-open') && e.target !== ctaEl) e.preventDefault();
   });
+  var autoTimer = 0, autoRaf = 0, DUR = 11000;
   function autoPlay() {
-    if (userTouched || reduce) return;
-    var max = intro.scrollHeight - intro.clientHeight;
-    var target = max * 0.88, start = intro.scrollTop, t0 = performance.now(), dur = 9500;
+    if (reduce) { intro.scrollTop = intro.scrollHeight; render(); return; }
+    var max = intro.scrollHeight - intro.clientHeight, t0 = performance.now();
     function step(now) {
-      if (userTouched) return;
-      var t = clamp((now - t0) / dur, 0, 1);
-      intro.scrollTop = start + (target - start) * (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2) * 1;
+      var t = clamp((now - t0) / DUR, 0, 1);
+      intro.scrollTop = max * (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
       if (t < 1) autoRaf = requestAnimationFrame(step);
     }
     autoRaf = requestAnimationFrame(step);
@@ -111,7 +102,7 @@
     FRAMES[i] = { img: img, ok: false };
     img.onload = function () {
       FRAMES[i].ok = true; loaded++;
-      if (loaded === 1) { loadEl.classList.add('done'); render(); autoTimer = setTimeout(autoPlay, 1400); }
+      if (loaded === 1) { loadEl.classList.add('done'); render(); autoTimer = setTimeout(autoPlay, 900); }
       else if (i === lastIdx || loaded % 6 === 0) { lastIdx = -1; render(); }
     };
     img.onerror = function () { loaded++; if (loaded >= N) fallbackCheck(); };
@@ -126,18 +117,8 @@
   for (var s = 4; s >= 1; s = Math.floor(s / 2)) for (i = 0; i < N; i += s) if (order.indexOf(i) < 0) order.push(i);
   order.forEach(load);
 
-  // ---- leaving the intro ----
-  function enter() { close(false); }
-  ctaEl.addEventListener('click', enter);
-  intro.querySelector('.intro-skip').addEventListener('click', enter);
-  intro.addEventListener('keydown', function (e) { if (e.key === 'Escape') enter(); });
-  // scrolling a little past the end also opens the app
-  var endWheel = 0;
-  intro.addEventListener('wheel', function (e) {
-    var max = intro.scrollHeight - intro.clientHeight;
-    if (intro.scrollTop >= max - 2 && e.deltaY > 0) { endWheel += e.deltaY; if (endWheel > 260) enter(); } else endWheel = 0;
-  }, { passive: true });
+  // ---- leaving the intro: only through the button that appears at the very end ----
+  ctaEl.addEventListener('click', function () { if (ctaEl.classList.contains('on')) close(false); });
 
-  if (reduce) { intro.scrollTop = intro.scrollHeight; }
   render();
 })();
