@@ -3,25 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vanshaa Vali</title>
+  <title>Pitrunama · પિતૃનામા</title>
+  <meta name="description" content="Pitrunama: your family tree, grown generation by generation (પરિવાર વૃક્ષ).">
+  <meta name="theme-color" content="#2f6b3a">
+  <meta property="og:title" content="Pitrunama">
+  <meta property="og:description" content="Your family tree, grown generation by generation.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Farsan&family=Shrikhand&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=202611261453">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Farsan&family=Shrikhand&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=1797056949">
+  <link rel="stylesheet" href="css/intro.css?v=1797056949">
 </head>
 <body>
+  <div id="intro" role="dialog" aria-label="Pitrunama">
+    <div class="intro-track">
+      <div class="intro-stage">
+        <div class="intro-top">
+          <span class="intro-badge"><img src="assets/favicon.svg" alt="">Pitrunama</span>
+          <button class="intro-skip" type="button">Skip &rarr;</button>
+        </div>
+        <h1 class="intro-title" aria-label="PITRUNAMA"><span>P</span><span>I</span><span>T</span><span>R</span><span>U</span><span>N</span><span>A</span><span>M</span><span>A</span></h1>
+        <div class="intro-sub"><b>પિતૃનામા</b><small>પેઢી દર પેઢી, એક જ વૃક્ષ &middot; Your family, one tree</small></div>
+        <canvas class="intro-tree" aria-hidden="true"></canvas>
+        <div class="intro-load">Loading&hellip;</div>
+        <div class="intro-hint">Scroll<i></i></div>
+        <button class="intro-cta" type="button">વૃક્ષ ખોલો &middot; Open your tree</button>
+      </div>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="brand-group">
-      <a class="brand" href="#" aria-label="Vanshaa Vali">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="5" r="2.5"></circle>
-            <circle cx="6" cy="18" r="2.5"></circle>
-            <circle cx="18" cy="18" r="2.5"></circle>
-            <path d="M12 7.5V12M12 12H6v3.5M12 12h6v3.5"></path>
-          </svg>
-        </span>
-        <span class="brand-name">Vanshaa Vali</span>
+      <a class="brand" href="#" aria-label="Pitrunama">
+        <span class="brand-icon" aria-hidden="true"><img src="assets/favicon.svg" width="34" height="34" alt=""></span>
+        <span class="brand-name">Pitrunama</span>
       </a>
     </div>
 
@@ -154,17 +173,18 @@
   </div>
 
 
-  <script src="js/pdf.js?v=1796993874"></script>
+  <script src="js/pdf.js?v=1797056949"></script>
 
-  <script src="js/io.js?v=1796993874"></script>
-  <script src="js/translit.js?v=1796993874"></script>
-  <script src="js/layout.js?v=1796993874"></script>
-  <script src="js/store.js?v=1796993874"></script>
-  <script src="js/panzoom.js?v=1796993874"></script>
-  <script src="js/canvas-view.js?v=1796993874"></script>
-  <script src="js/assets.js?v=1796993874"></script>
-  <script src="js/tree-view.js?v=1796993874"></script>
-  <script src="js/sample.js?v=1796993874"></script>
-  <script src="js/app.js?v=1796993874"></script>
+  <script src="js/io.js?v=1797056949"></script>
+  <script src="js/translit.js?v=1797056949"></script>
+  <script src="js/layout.js?v=1797056949"></script>
+  <script src="js/store.js?v=1797056949"></script>
+  <script src="js/panzoom.js?v=1797056949"></script>
+  <script src="js/canvas-view.js?v=1797056949"></script>
+  <script src="js/assets.js?v=1797056949"></script>
+  <script src="js/tree-view.js?v=1797056949"></script>
+  <script src="js/sample.js?v=1797056949"></script>
+  <script src="js/app.js?v=1797056949"></script>
+  <script src="js/intro.js?v=1797056949"></script>
 </body>
 </html>

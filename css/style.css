@@ -2,7 +2,9 @@
   --ink: #1f2937;
   --muted: #6b7280;
   --line: #d9dee5;
-  --accent: #2563eb;
+  --accent: #2f6b3a;
+  --accent-dark: #25552e;
+  --paper: #f7f3e8;
   --danger: #dc2626;
   --bg: #f4f6f9;
   --font: "Noto Sans Gujarati", "Nirmala UI", "Shruti", "Lohit Gujarati", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -28,9 +30,9 @@ body {
   gap: 16px;
   min-height: 60px;
   padding: 8px 18px;
-  background: #fff;
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
+  background: linear-gradient(180deg, #fbf8ef, #f3eedf);
+  border-bottom: 1px solid #d8d2bd;
+  box-shadow: 0 2px 10px rgba(60, 80, 40, .08);
   z-index: 20;
 }
 .brand-group {
@@ -49,19 +51,20 @@ body {
 }
 .brand-icon {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, .28);
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(38, 88, 45, .32);
 }
+.brand-icon img { display: block; width: 100%; height: 100%; }
 .brand-name {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #2c4a2a;
   white-space: nowrap;
 }
 .brand-sep {
@@ -88,7 +91,7 @@ body {
   display: inline-flex;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: #f8fafc;
+  background: #efe9d6;
   padding: 3px;
   gap: 2px;
   flex-shrink: 0;
@@ -97,22 +100,24 @@ body {
   border: 0; background: transparent; padding: 6px 14px; border-radius: 8px;
   font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--muted);
 }
-.seg-btn.active { background: var(--accent); color: #fff; box-shadow: 0 1px 3px rgba(37, 99, 235, .25); }
+.seg-btn.active { background: var(--accent); color: #fff; box-shadow: 0 1px 3px rgba(47, 107, 58, .25); }
 .actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 .btn {
   font: inherit; font-size: 14px;
   padding: 8px 14px;
   border-radius: 10px;
-  border: 1px solid var(--line);
-  background: #fff;
+  border: 1px solid #d8d2bd;
+  background: #fffdf7;
   color: var(--ink);
   cursor: pointer;
+  transition: background .15s, box-shadow .15s, transform .1s;
 }
-.btn:hover:not(:disabled) { background: #f3f4f6; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:hover:not(:disabled) { background: #f1ecdc; }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+.btn.primary:hover:not(:disabled) { background: #25552e; }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.danger:hover:not(:disabled) { opacity: 0.9; }
 .btn.big { font-size: 16px; padding: 12px 22px; }
@@ -160,7 +165,7 @@ body {
 }
 .canvas-title-box:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 4px 16px rgba(37, 99, 235, .14);
+  box-shadow: 0 4px 16px rgba(47, 107, 58, .14);
 }
 .canvas-title-icon { color: var(--muted); flex-shrink: 0; }
 #treeTitleInput {
@@ -193,7 +198,7 @@ body {
   display: flex; align-items: center; justify-content: center;
   padding: 0 12px;
   background: #fff;
-  border: 2px solid var(--c, #2563eb);
+  border: 2px solid var(--c, #2f6b3a);
   border-top-width: 5px;
   border-radius: 14px;
   box-shadow: 0 2px 8px rgba(15, 23, 42, .10);
@@ -207,7 +212,7 @@ body {
 .node .wife { font-size: 12px; font-weight: 500; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .node:hover { box-shadow: 0 4px 14px rgba(15, 23, 42, .18); }
 .node.selected {
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, .30), 0 8px 22px rgba(15, 23, 42, .22);
+  box-shadow: 0 0 0 4px rgba(47, 107, 58, .30), 0 8px 22px rgba(15, 23, 42, .22);
   background: #f0f6ff;
 }
 

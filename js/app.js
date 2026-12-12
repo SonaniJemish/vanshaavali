@@ -76,7 +76,7 @@
     if (treeTitleInput && document.activeElement !== treeTitleInput) {
       treeTitleInput.value = store.data.title || '';
     }
-    document.title = 'Vanshaa Vali';
+    document.title = 'Pitrunama · પિતૃનામા';
     if (view === 'canvas') canvas.render(people, selectedId, animate);
     else renderTree();
     updateToolbar();

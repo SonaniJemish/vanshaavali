@@ -38,7 +38,7 @@
   grow(cur, 0);
   while (people.length < N) add(people[Math.floor(rnd() * people.length)].id, names[Math.floor(rnd() * names.length)]);
   var t0 = performance.now();
-  var r = FT.TreeView.build({ title: 'Vanshaa Vali', people: people });
+  var r = FT.TreeView.build({ title: 'Pitrunama', people: people });
   FT.glTree.render(r.geom, FT.assets, document.getElementById('host')).then(function (g) {
     document.getElementById('msg').textContent = N + ' log, ' + r.geom.back.length + '+' + r.geom.front.length + ' patte, ' + Math.round(performance.now() - t0) + ' ms';
     document.body.setAttribute('data-ready', '1');

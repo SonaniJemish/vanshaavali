@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : globalThis, function () {
   'use strict';
 
-  var DEFAULT_TITLE = 'Vanshaa Vali';
+  var DEFAULT_TITLE = 'Pitrunama';
 
   function emptyData() {
     return { version: 1, title: DEFAULT_TITLE, nextId: 1, people: [] };
@@ -71,7 +71,7 @@
       ok: true,
       data: {
         version: 1,
-        title: title && String(title).trim() ? String(title).trim() : DEFAULT_TITLE,
+        title: title && String(title).trim() && String(title).trim() !== 'Vanshaa Vali' ? String(title).trim() : DEFAULT_TITLE,   // the old default name became Pitrunama
         nextId: maxNum + 1,
         people: people
       }
