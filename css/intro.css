@@ -50,7 +50,7 @@
 }
 .intro-tree {
   position: absolute; left: 50%; bottom: 3vh; z-index: 2;
-  width: min(118vw, 1000px, 150vh); aspect-ratio: 460 / 360;
+  width: min(80vw, 680px, 100vh); aspect-ratio: 460 / 360;
   transform: translateX(-50%);
   mix-blend-mode: multiply;
   filter: blur(2.6px) saturate(1.08);
@@ -90,7 +90,7 @@
   :root { --tsize: 12.4vw; }
   .intro-title { top: 15vh; letter-spacing: .03em; }
   .intro-sub { top: calc(15vh + var(--tsize) + 12px); }
-  .intro-tree { bottom: 8vh; width: 150vw; }
+  .intro-tree { bottom: 9vh; width: 104vw; }
   .intro-cta { bottom: 5vh; font-size: 16px; padding: 14px 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
