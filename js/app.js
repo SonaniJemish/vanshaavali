@@ -84,7 +84,16 @@
   }
 
   function fitView(animate) {
-    if (view === 'canvas') pz.fit(canvas.getBBox(), animate, 70, 1.1);
+    if (view === 'canvas') {
+      var bb = canvas.getBBox(), narrow = stage.clientWidth < 700;
+      if (!narrow) { pz.fit(bb, animate, 70, 1.1); return; }
+      // phone: never shrink the names to dots; keep them readable and let the person pan
+      var st = pz.fitState(bb, 14, 1.1), MINK = 0.62;
+      if (st.k < MINK) {
+        st = { k: MINK, x: stage.clientWidth / 2 - ((bb.minX + bb.maxX) / 2) * MINK, y: 78 - bb.minY * MINK };
+      }
+      if (animate) pz.animateTo(st); else pz.setState(st);
+    }
     else pz.fit({ minX: 0, minY: 0, maxX: treeBox.width, maxY: treeBox.height }, animate, 16, 1);
   }
 
@@ -740,6 +749,20 @@
     };
     img.src = url;
   }
+
+  // phone: the extra buttons live behind one "more" button
+  var morePanel = $('#morePanel'), btnMore = $('#btnMore');
+  function closeMore() { morePanel.classList.remove('open'); btnMore.setAttribute('aria-expanded', 'false'); }
+  btnMore.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var on = morePanel.classList.toggle('open');
+    btnMore.setAttribute('aria-expanded', on ? 'true' : 'false');
+  });
+  morePanel.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b && b.id !== 'btnExport') closeMore();
+  });
+  document.addEventListener('click', function (e) { if (!morePanel.contains(e.target)) closeMore(); });
 
   var exportMenu = $('#exportMenu');
   var btnSave = $('#btnSave');

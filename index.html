@@ -2,7 +2,10 @@
 <html lang="gu">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pitrunama">
   <title>Pitrunama · પિતૃનામા</title>
   <meta name="description" content="Pitrunama: your family tree, grown generation by generation (પરિવાર વૃક્ષ).">
   <meta name="theme-color" content="#2f6b3a">
@@ -48,19 +51,24 @@
     </nav>
 
     <div class="actions">
-      <button id="btnRoot" class="btn" title="Add a new root person">+ New Tree</button>
-      <button id="btnImport" class="btn">Import</button>
-      <button id="btnSave" class="btn" title="Save changes">Save</button>
-      <div class="menu-wrap">
-        <button id="btnExport" class="btn primary">Export &#9662;</button>
-        <div id="exportMenu" class="menu hidden">
-          <button data-exp="json">JSON (Backup)</button>
-          <button data-exp="csv">CSV (Backup)</button>
-          <button data-exp="png">PNG</button>
-          <button data-exp="pdf">PDF</button>
+      <div id="morePanel" class="more-panel">
+        <button id="btnRoot" class="btn" title="Add a new root person">+ New Tree</button>
+        <button id="btnImport" class="btn">Import</button>
+        <div class="menu-wrap">
+          <button id="btnExport" class="btn primary">Export &#9662;</button>
+          <div id="exportMenu" class="menu hidden">
+            <button data-exp="json">JSON (Backup)</button>
+            <button data-exp="csv">CSV (Backup)</button>
+            <button data-exp="png">PNG</button>
+            <button data-exp="pdf">PDF</button>
+          </div>
         </div>
       </div>
+      <button id="btnSave" class="btn" title="Save changes">Save</button>
       <span id="dirty" class="dirty hidden" title="Changes made since last export">&#9679; Unsaved</span>
+      <button id="btnMore" class="btn more-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="morePanel">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      </button>
     </div>
     <input id="fileInput" type="file" accept=".json,.csv,text/csv,application/json" class="hidden">
   </header>
