@@ -51,7 +51,6 @@
   position: absolute; left: 50%; bottom: 3vh; z-index: 2;
   width: min(88vw, 780px, calc((100vh - 250px) * 1.485)); aspect-ratio: 800 / 539;
   transform: translateX(-50%);
-  mix-blend-mode: multiply;
   -webkit-mask-image: linear-gradient(#000 82%, transparent 99%);
   mask-image: linear-gradient(#000 82%, transparent 99%);
   pointer-events: none;
@@ -84,13 +83,29 @@
 .intro-load { position: absolute; left: 50%; top: 50%; z-index: 4; translate: -50% -50%; font-size: 12px; letter-spacing: .25em; color: #5b7554; text-transform: uppercase; transition: opacity .4s; }
 .intro-load.done { opacity: 0; pointer-events: none; }
 @media (max-width: 640px) {
-  :root { --tsize: 12.4vw; }
-  .intro-title { top: 46vh; letter-spacing: .03em; }
-  .intro-sub { top: 11vh; }
-  .intro-tree { bottom: 9vh; width: min(104vw, calc((100vh - 280px) * 1.485)); }
+  :root { --tsize: 22vw; }
+  .intro-title { top: 27vh; letter-spacing: .04em; white-space: normal; line-height: .95; }
+  .intro-title .tb { display: block; height: 0; }
+  .intro-sub { top: 12vh; }
+  .intro-sub b { font-size: 26px; }
+  .intro-tree { bottom: 15vh; width: 106vw; }
   .intro-cta { width: 56px; height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #intro, #intro.leaving { transition-duration: .01s; }
   .intro-hint i { animation: none; }
+}
+
+.intro-title .tb { display: none; }
+@media (max-width: 640px) { .intro-title .tb { display: block; } }
+@media (max-width: 640px) and (max-height: 640px) { :root { --tsize: 19vw; } .intro-tree { bottom: 11vh; width: min(104vw, calc((100vh - 220px) * 1.485)); } }
+
+/* tablet held upright: tree is big and low, so the faint title sits behind its crown */
+@media (min-width: 641px) and (orientation: portrait) { .intro-title { top: 58vh; } .intro-tree { width: min(92vw, 900px, calc((100vh - 250px) * 1.485)); } }
+/* phone held sideways: use the little height there is */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root { --tsize: 17vh; }
+  .intro-title { top: 30vh; }
+  .intro-sub { top: 7vh; } .intro-sub b { font-size: 20px; } .intro-sub small { font-size: 12px; margin-top: 2px; }
+  .intro-tree { bottom: 2vh; width: min(70vw, calc((100vh - 96px) * 1.485)); }
 }
