@@ -17,7 +17,7 @@
 
   document.body.classList.add('intro-open');
 
-  var N = 80, FRAMES = [], loaded = 0;
+  var N = 64, FRAMES = [], loaded = 0;
   var canvas = intro.querySelector('.intro-tree');
   var ctx = canvas.getContext('2d');
   var titleLetters = intro.querySelectorAll('.intro-title span');
@@ -47,7 +47,7 @@
     lastIdx = k;
     sizeCanvas();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(FRAMES[k].img, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(FRAMES[k].src, 0, 0, canvas.width, canvas.height);
   }
 
   var entered = false;
@@ -97,25 +97,36 @@
 
   // ---- load the frames (first ones first, so something shows quickly) ----
   function src(i) { return 'assets/intro/f' + ('00' + (i + 1)).slice(-3) + '.webp'; }
+  var started = false;
+  function maybeStart(force) {
+    if (started) return;
+    if (!force && loaded < N) return;
+    if (!FRAMES.some(function (f) { return f && f.ok; })) return;
+    started = true;
+    clearTimeout(forceTimer);
+    loadEl.classList.add('done'); lastIdx = -1; render();
+    autoTimer = setTimeout(autoPlay, 500);
+  }
+  var forceTimer = setTimeout(function () { maybeStart(true); }, 7000);   // slow network: start with what we have
+  function frameDone(i, ok, source) {
+    FRAMES[i].ok = ok; if (ok) FRAMES[i].src = source;
+    loaded++;
+    loadEl.textContent = 'Loading ' + Math.round(loaded / N * 100) + '%';
+    if (loaded >= N) { if (!FRAMES.some(function (f) { return f && f.ok; })) close(true); else maybeStart(true); }
+  }
   function load(i) {
     var img = new Image();
-    FRAMES[i] = { img: img, ok: false };
+    FRAMES[i] = { src: null, ok: false };
     img.onload = function () {
-      FRAMES[i].ok = true; loaded++;
-      if (loaded === 1) { loadEl.classList.add('done'); render(); autoTimer = setTimeout(autoPlay, 900); }
-      else if (i === lastIdx || loaded % 6 === 0) { lastIdx = -1; render(); }
+      // decode now (off the animation path) so drawing a frame later is instant
+      if (window.createImageBitmap) {
+        createImageBitmap(img).then(function (bm) { frameDone(i, true, bm); }, function () { frameDone(i, true, img); });
+      } else frameDone(i, true, img);
     };
-    img.onerror = function () { loaded++; if (loaded >= N) fallbackCheck(); };
+    img.onerror = function () { frameDone(i, false); };
     img.src = src(i);
   }
-  function fallbackCheck() {
-    var any = FRAMES.some(function (f) { return f && f.ok; });
-    if (!any) close(true);                               // nothing could load: just open the app
-  }
-  var order = [], i;
-  for (i = 0; i < N; i += 8) order.push(i);              // spread first, then fill in
-  for (var s = 4; s >= 1; s = Math.floor(s / 2)) for (i = 0; i < N; i += s) if (order.indexOf(i) < 0) order.push(i);
-  order.forEach(load);
+  for (var fi = 0; fi < N; fi++) load(fi);
 
   // ---- leaving the intro: only through the button that appears at the very end ----
   ctaEl.addEventListener('click', function () { if (ctaEl.classList.contains('on')) close(false); });
