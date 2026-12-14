@@ -96,7 +96,7 @@
   }
 
   // ---- load the frames (first ones first, so something shows quickly) ----
-  function src(i) { return 'assets/intro/f' + ('00' + (i + 1)).slice(-3) + '.webp'; }
+  function src(i) { return 'assets/intro/f' + ('00' + (i + 1)).slice(-3) + '.webp?v=3'; }
   var started = false;
   function maybeStart(force) {
     if (started) return;
