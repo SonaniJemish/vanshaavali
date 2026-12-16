@@ -126,7 +126,7 @@
   function computeFan(people, opts) {
     var o = {
       measure: approxMeasure, nodeH: 40, pad: 16, gapW: 22,
-      chainStep: 112, trunkLen: 190, ringMin: 138, maxAngleDeg: 100
+      chainStep: 112, trunkLen: 190, ringMin: 138, firstForkR: 160, maxAngleDeg: 100
     };
     if (opts) for (var key in opts) if (Object.prototype.hasOwnProperty.call(opts, key) && opts[key] !== undefined) o[key] = opts[key];
 
@@ -229,22 +229,21 @@
       R[k] = Math.max(R[k - 1] + o.ringMin, need);
     }
 
-    // Give each node its own organic radius while guaranteeing a visible branch from its parent
+    // Clean fan-ring radii with subtle organic variation and guaranteed trunk-fork clearance
     function assignRadii(nodes, parentNd) {
       nodes.forEach(function (nd) {
         var base = R[nd.ring];
         if (organic) {
           var minR = parentNd
-            ? parentNd.r + Math.max(o.ringMin * 0.98, 138)
-            : Math.max(R[1] * 0.94, o.ringMin * 1.15);
-          var spread = nd.children.length ? o.ringMin * 0.55 : o.ringMin * 0.95;
-          var jitter = (nodeRand(nd.id + ':r') - 0.25) * spread;
+            ? parentNd.r + Math.max(o.ringMin * 0.96, 130)
+            : Math.max(R[1] * 0.96, o.firstForkR);
+          var spread = nd.children.length ? o.ringMin * 0.35 : o.ringMin * 0.55;
+          var jitter = (nodeRand(nd.id + ':r') - 0.35) * spread;
           nd.r = Math.max(minR, base + jitter);
 
-          // Ensure 2D distance between parent tag and child tag leaves a clear visible limb
           var px = parentNd ? parentNd.r * Math.sin(parentNd.angle) : 0;
           var py = parentNd ? parentNd.r * Math.cos(parentNd.angle) : 0;
-          var minDist = parentNd ? Math.max(145, (parentNd.w + nd.w) * 0.26 + 96) : Math.max(160, nd.w * 0.4 + 115);
+          var minDist = parentNd ? Math.max(145, (parentNd.w + nd.w) * 0.24 + 92) : Math.max(o.firstForkR, nd.w * 0.4 + 115);
           var dx = nd.r * Math.sin(nd.angle) - px;
           var dy = nd.r * Math.cos(nd.angle) - py;
           var dist = Math.sqrt(dx * dx + dy * dy);

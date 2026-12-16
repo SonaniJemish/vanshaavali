@@ -37,13 +37,40 @@
    * pan/zoom redraw it. So it is drawn ONCE into a bitmap (canvas) and the page only moves that bitmap: smooth on phones.
    * If the browser cannot make the bitmap, the live SVG is shown instead (slower, but it works).
    */
+  var treeLoader = $('#treeLoader'), btnSkipLoader = $('#btnSkipLoader');
   var treeToken = 0;
-  function renderTree() {
+  function setTreeLoading(on) {
+    if (treeLoader) treeLoader.classList.toggle('hidden', !on);
+    if (on && !treeLayer.querySelector('canvas, svg')) treeLayer.classList.add('loading');
+  }
+  if (btnSkipLoader) {
+    btnSkipLoader.addEventListener('click', function () {
+      treeToken++;
+      setTreeLoading(false);
+      if (treeLayer.querySelector('canvas, svg')) {
+        treeLayer.classList.remove('loading');
+      } else {
+        setView('canvas');
+      }
+    });
+  }
+  function revealTree() {
+    window.requestAnimationFrame(function () {
+      treeLayer.classList.remove('loading');
+      if (treeLoader) treeLoader.classList.add('hidden');
+    });
+  }
+  function renderTree(showLoader) {
+    var hasRendered = !!treeLayer.querySelector('canvas, svg');
+    if (showLoader || !hasRendered) setTreeLoading(true);
     var b = FT.TreeView.build(store.data);
     treeBox = b;
     var my = ++treeToken;
-    if (!treeLayer.firstChild) treeLayer.innerHTML = '<div class="tree-wait">Ped ban raha hai...</div>';
-    function live() { if (my === treeToken) treeLayer.innerHTML = b.svg; }
+    function live() {
+      if (my !== treeToken) return;
+      treeLayer.innerHTML = b.svg;
+      revealTree();
+    }
     var url = URL.createObjectURL(new Blob([b.svg], { type: 'image/svg+xml;charset=utf-8' }));
     var img = new Image();
     img.onerror = function () { URL.revokeObjectURL(url); live(); };
@@ -65,6 +92,7 @@
       c.style.display = 'block';
       treeLayer.innerHTML = '';
       treeLayer.appendChild(c);
+      revealTree();
     };
     img.src = url;
   }
@@ -77,7 +105,10 @@
       treeTitleInput.value = store.data.title || '';
     }
     document.title = 'Pitrunama · પિતૃનામા';
-    if (view === 'canvas') canvas.render(people, selectedId, animate);
+    if (view === 'canvas') {
+      if (treeLoader) treeLoader.classList.add('hidden');
+      canvas.render(people, selectedId, animate);
+    }
     else renderTree();
     updateToolbar();
     updateActionBar();
@@ -814,44 +845,55 @@
 
   /* ================= live asset sync (assets/leaf-brush.svg) ================= */
 
-  function syncLeafBrush() {
+  function syncLeafBrush(force) {
     if (!FT.assets || (location.protocol !== 'http:' && location.protocol !== 'https:')) return;
-    fetch('assets/leaf-brush.svg?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.text() : null; })
-      .then(function (svgText) {
-        if (!svgText || svgText.indexOf('<svg') === -1) return;
-        var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
-        var img = new Image();
-        img.onload = function () {
-          URL.revokeObjectURL(url);
-          var w = 280;
-          var h = Math.max(1, Math.round(w * (img.naturalHeight || 195) / (img.naturalWidth || 280)));
-          var c = document.createElement('canvas');
-          c.width = w; c.height = h;
-          var g = c.getContext('2d');
-          g.drawImage(img, 0, 0, w, h);
-          var data = g.getImageData(0, 0, w, h).data;
-          var minX = w, minY = h, maxX = 0, maxY = 0, found = false;
-          for (var y = 0; y < h; y++) {
-            for (var x = 0; x < w; x++) {
-              if (data[(y * w + x) * 4 + 3] > 12) {
-                found = true;
-                if (x < minX) minX = x; if (y < minY) minY = y;
-                if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+    var brushUrl = 'assets/leaf-brush.svg';
+    var sigKey = 'ft_leaf_brush_sig';
+    fetch(brushUrl, { method: 'HEAD', cache: 'no-store' })
+      .then(function (hr) {
+        if (!hr.ok) return null;
+        var sig = (hr.headers.get('last-modified') || '') + '|' + (hr.headers.get('content-length') || '');
+        var prev = null;
+        try { prev = localStorage.getItem(sigKey); } catch (e) {}
+        if (!force && FT.assets.leafBrush && sig && sig === prev) return null;
+        return fetch(brushUrl + '?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : null; })
+          .then(function (svgText) {
+            if (!svgText || svgText.indexOf('<svg') === -1) return;
+            var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var img = new Image();
+            img.onload = function () {
+              URL.revokeObjectURL(url);
+              var w = 280;
+              var h = Math.max(1, Math.round(w * (img.naturalHeight || 195) / (img.naturalWidth || 280)));
+              var c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              var g = c.getContext('2d');
+              g.drawImage(img, 0, 0, w, h);
+              var data = g.getImageData(0, 0, w, h).data;
+              var minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+              for (var y = 0; y < h; y++) {
+                for (var x = 0; x < w; x++) {
+                  if (data[(y * w + x) * 4 + 3] > 12) {
+                    found = true;
+                    if (x < minX) minX = x; if (y < minY) minY = y;
+                    if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+                  }
+                }
               }
-            }
-          }
-          if (!found) return;
-          var cw = maxX - minX + 1, ch = maxY - minY + 1;
-          var out = document.createElement('canvas');
-          out.width = cw; out.height = ch;
-          out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
-          FT.assets.leafBrush = { uri: out.toDataURL('image/png'), w: cw, h: ch };
-          if (view === 'tree') renderTree();
-        };
-        img.onerror = function () { URL.revokeObjectURL(url); };
-        img.src = url;
+              if (!found) return;
+              var cw = maxX - minX + 1, ch = maxY - minY + 1;
+              var out = document.createElement('canvas');
+              out.width = cw; out.height = ch;
+              out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+              FT.assets.leafBrush = { uri: out.toDataURL('image/png'), w: cw, h: ch };
+              try { if (sig) localStorage.setItem(sigKey, sig); } catch (e) {}
+              if (view === 'tree') renderTree();
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); };
+            img.src = url;
+          });
       })
       .catch(function () {});
   }

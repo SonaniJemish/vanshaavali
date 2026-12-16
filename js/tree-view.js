@@ -177,21 +177,31 @@
     var n = people.length;
     var has = n > 0;
     var TAGH = 46;
+    // Tree size tiers so 20-80, 81-105, and 105+ people each keep balanced branch & foliage proportions
+    var prof = n <= 80
+      ? { ringMin: 138, firstForkR: 185, chainStep: 112, maxAngleDeg: 92, pad: 16, gapW: 22, trunkCap: 380, brushW: 250, maxMid: 0, sprigTip: 1, sprigSc: 0.9,  endMul: 1.0,  maxAdd: 70,  gridStep: 140, skipHole: 0.54, baseMin: 1.35, baseMax: 2.35, rimBase: 1.2,  rimVar: 0.45 }
+      : n <= 105
+      ? { ringMin: 134, firstForkR: 230, chainStep: 120, maxAngleDeg: 94, pad: 14, gapW: 20, trunkCap: 440, brushW: 290, maxMid: 1, sprigTip: 2, sprigSc: 1.02, endMul: 1.12, maxAdd: 150, gridStep: 126, skipHole: 0.46, baseMin: 1.42, baseMax: 2.55, rimBase: 1.35, rimVar: 0.48 }
+      : { ringMin: 130, firstForkR: 255, chainStep: 126, maxAngleDeg: 95, pad: 13, gapW: 18, trunkCap: 480, brushW: 340, maxMid: 2, sprigTip: 2, sprigSc: 1.14, endMul: 1.24, maxAdd: 240, gridStep: 118, skipHole: 0.42, baseMin: 1.5,  baseMax: 2.8,  rimBase: 1.5,  rimVar: 0.5 };
     var measure = FT.layout.makeMeasure('700 26px ' + FT.layout.FONT, 42, 96, 480);
-    var F = FT.layout.computeFan(people, { measure: measure, nodeH: TAGH });
+    var F = FT.layout.computeFan(people, {
+      measure: measure, nodeH: TAGH,
+      ringMin: prof.ringMin, firstForkR: prof.firstForkR, chainStep: prof.chainStep,
+      maxAngleDeg: prof.maxAngleDeg, pad: prof.pad, gapW: prof.gapW
+    });
 
     var bb = has ? F.bbox : { minX: -260, maxX: 260, minY: 100, maxY: 420 };
-    var padX = 900, padTop = 780, padBot = 520;
+    var padX = 900, padTop = 980, padBot = 520;
     var half = Math.max(Math.abs(bb.minX), Math.abs(bb.maxX));
     var W = Math.max(3600, Math.ceil(half * 2 + padX * 2));
     var ox = W / 2;
-    var Yg = Math.max(1750, padTop + bb.maxY);      // ground line in picture coordinates
+    var Yg = Math.max(1950, padTop + bb.maxY);      // ground line in picture coordinates
     var H = Math.ceil(Yg + padBot);
     function SX(x) { return ox + x; }
     function SY(y) { return Yg - y; }
 
     var scene = rng(hash('scene'));
-    var trunkW = clamp(24 + 24 * Math.sqrt(n), 190, 380);
+    var trunkW = clamp(24 + 24 * Math.sqrt(n), 190, prof.trunkCap);
     var C = has ? { x: SX(F.center.x), y: SY(F.center.y) } : null;
 
     // Figma art (js/assets.js): real shaded leaves and a bark picture. Without it the flat drawing is used.
@@ -217,7 +227,7 @@
     var brushStamp = (AS && AS.leafBrush)
       ? function (x, y, rotDeg, sx, sy, idx, fill, op) {
           var lb = AS.leafBrush;
-          var bs = 250 / lb.w;
+          var bs = prof.brushW / lb.w;
           return '<use href="#ft-lbrush" transform="translate(' + r1(x) + ' ' + r1(y) +
             ') rotate(' + Math.round(rotDeg) + ') scale(' + (sx * bs).toFixed(3) + ' ' + (sy * bs).toFixed(3) +
             ') translate(' + r1(-lb.w / 2) + ' ' + r1(-lb.h / 2) + ')"' +
@@ -252,7 +262,6 @@
       '<radialGradient id="ft-bm" cx="0.55" cy="0.4" r="0.75"><stop offset="0" stop-color="#8db04c"/><stop offset="0.65" stop-color="#7aa044"/><stop offset="1" stop-color="#679637"/></radialGradient>' +
       '<radialGradient id="ft-shade" cx="0.5" cy="0.45" r="0.62"><stop offset="0" stop-color="#0a2a08" stop-opacity="0"/><stop offset="0.62" stop-color="#0a2a08" stop-opacity="0"/><stop offset="1" stop-color="#0a2a08" stop-opacity="0.6"/></radialGradient>' +
       '<radialGradient id="ft-bl" cx="0.55" cy="0.4" r="0.7"><stop offset="0" stop-color="#bcc658"/><stop offset="0.7" stop-color="#a2b94b"/><stop offset="1" stop-color="#88aa45" stop-opacity="0.5"/></radialGradient>' +
-      '<filter id="ft-vibrant"><feColorMatrix type="saturate" values="1.09"/></filter>' +
       (AS ? assetDefs() : '') +
       '<linearGradient id="ft-bg-hi" x1="0.06" y1="0.06" x2="0.94" y2="0.94">' +
         '<stop offset="0" stop-color="#79ad41"/><stop offset="0.45" stop-color="#3d6c29"/><stop offset="1" stop-color="#152b16"/>' +
@@ -345,8 +354,8 @@
     var nodeLeaves = Math.max(5, Math.min(20, Math.round(20 - n * 0.05)));
     /* The more names, the fuller the crown: 0 for a small tree .. 1 for ~130 names */
     var fullness = clamp((n - 17) / 110, 0, 1);
-    var maxMid = fullness > 0.3 ? 1 : 0;
-    var sprigTip = 1;
+    var maxMid = prof.maxMid;
+    var sprigTip = prof.sprigTip;
     var sprigAlong = n > 500 ? 0 : (n > 60 ? 1 : 2);
     var subBlobs = 0;
     var trunkTopW = trunkW * 0.7;           // ONE value: width of the trunk top = start width of every limb that leaves it
@@ -424,7 +433,7 @@
         branchDark.push(ribbon(pts, ws));
         G.limbs.push({ pts: pts, ws: ws, wm: wsMid, desc: q.desc });
         var midD = ribbon(pts, wsMid);
-        if (AS && n <= 300) {
+        if (AS && bw >= 22) {
           // the bark grooves must run along the limb: turn the picture to the limb direction
           var ref = bez(p0, c1, c2, p3, parentIsFan ? 0.5 : 0.08);  // limbs from the trunk leave it straight up: grooves match the trunk
           limbTex.push({ d: midD, a: Math.atan2(ref.y - p0.y, ref.x - p0.x) * 180 / Math.PI - 90, px: p0.x, py: p0.y });
@@ -465,7 +474,7 @@
         if (sprigTip > 0 && q.desc === 0) {
           for (var tt = 0; tt < sprigTip; tt++) {
             var spread = (tt - (sprigTip - 1) / 2) * 0.8;
-            sprig(tn.x, tn.y, tAng + spread + (rnd() - 0.5) * 0.35, 58 + rnd() * 30, rnd, 2, 0.9);
+            sprig(tn.x, tn.y, tAng + spread + (rnd() - 0.5) * 0.35, 58 + rnd() * 30, rnd, 2, prof.sprigSc);
           }
         }
 
@@ -476,9 +485,35 @@
           var pt = bez(p0, c1, c2, p3, bt);
           anchors.push({ x: pt.x, y: pt.y, r: 64 + rnd() * 30, leaves: Math.round(nodeLeaves * 0.48) });
         }
-        var endR = q.desc === 0 ? (92 + rnd() * 34) : (72 + rnd() * 26);
+        var endR = (q.desc === 0 ? (92 + rnd() * 34) : (72 + rnd() * 26)) * prof.endMul;
         anchors.push({ x: q.x, y: q.y, r: endR, leaves: nodeLeaves });
       });
+
+      // Even if there is only 1 person (or a single-line trunk chain), grow short starter branches from the fork
+      if (!branchDark.length) {
+        var soloRnd = rng(hash('solo-crown'));
+        [-0.88, -0.32, 0.28, 0.86].forEach(function (sa, si) {
+          var blen = 175 + soloRnd() * 55;
+          var p0s = { x: C.x, y: C.y + 20 };
+          var p3s = { x: C.x + Math.sin(sa) * blen, y: C.y - Math.cos(sa) * blen };
+          var c1s = { x: C.x, y: C.y - blen * 0.35 };
+          var c2s = { x: p3s.x - Math.sin(sa) * blen * 0.3, y: p3s.y + Math.cos(sa) * blen * 0.3 };
+          var sPts = [], sWs = [], sWm = [], sWh = [];
+          for (var sk = 0; sk <= 10; sk++) {
+            var st = sk / 10;
+            sPts.push(bez(p0s, c1s, c2s, p3s, st));
+            var swi = lerp(trunkTopW * 0.44, 9, Math.pow(st, 0.8));
+            sWs.push(swi + 4); sWm.push(swi); sWh.push(Math.max(1.4, swi * 0.2));
+          }
+          branchDark.push(ribbon(sPts, sWs));
+          G.limbs.push({ pts: sPts, ws: sWs, wm: sWm, desc: 0 });
+          var sMid = ribbon(sPts, sWm);
+          if (AS) barkShared.push(sMid); else branchMid.push(sMid);
+          branchHi.push(ribbon(sPts, sWh, 0.22));
+          sprig(p3s.x, p3s.y, sa - Math.PI / 2 + (soloRnd() - 0.5) * 0.3, 56 + soloRnd() * 24, soloRnd, 2, prof.sprigSc);
+          anchors.push({ x: p3s.x, y: p3s.y, r: 88 + soloRnd() * 24, leaves: nodeLeaves });
+        });
+      }
 
       var cnR = rng(hash('crown-lop')), cp1 = cnR() * 6.28, cp2 = cnR() * 6.28, cp3 = cnR() * 6.28, cp4 = cnR() * 6.28;
       var crownNoise = function (ang) {   // 0 .. 1, changes smoothly with the direction
@@ -514,14 +549,14 @@
           }
           return false;
         };
-        var added = 0, fillCap = Math.round(70 + 330 * fullness), holeSkip = 0.54 - 0.4 * fullness;
+        var added = 0, fillCap = Math.round(prof.maxAdd + 330 * fullness), holeSkip = prof.skipHole - 0.35 * fullness;
         var edgeR = rng(hash('crown-edge')), ph1 = edgeR() * 6.28, ph2 = edgeR() * 6.28, ph3 = edgeR() * 6.28, holeR = rng(hash('crown-holes'));
         var edgeAt = function (ang) {
           var w = 0.5 * Math.sin(ang * 3 + ph1) + 0.3 * Math.sin(ang * 5.3 + ph2) + 0.2 * Math.sin(ang * 8.1 + ph3);
           return Rmax * (0.55 + 0.4 * crownNoise(ang) + 0.1 * w);
         };
-        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < fillCap; gy += 140) {
-          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < fillCap; gx += 140) {
+        for (var gy = C.y - Rmax * 1.1; gy < C.y - 20 && added < fillCap; gy += prof.gridStep) {
+          for (var gx = C.x - Rmax * 1.1; gx < C.x + Rmax * 1.1 && added < fillCap; gx += prof.gridStep) {
             var pr = Math.sqrt((gx - C.x) * (gx - C.x) + (gy - C.y) * (gy - C.y));
             var gAng = Math.atan2(gx - C.x, C.y - gy);
             if (pr < Rmax * 0.18 || pr > edgeAt(gAng)) continue;
@@ -560,7 +595,7 @@
         }
         blobs.forEach(function (bo) {
           G.crown.push({ x: bo.x, y: bo.y, r: bo.r * 1.08 });
-          var baseS = clamp(bo.r / 48, 1.35, 2.35);
+          var baseS = clamp(bo.r / 48, prof.baseMin, prof.baseMax);
 
           // 1. Deep shadow spray base on ~58% of clusters
           if (ra() < 0.58) {
@@ -618,7 +653,7 @@
           var px = aRim.x + Math.cos(an) * aRim.r * (0.9 + rr() * 0.24);
           var py = aRim.y + Math.sin(an) * aRim.r * (0.86 + rr() * 0.22);
           if (!insideOther(px, py, aRim)) {
-            var rScale = 1.2 + rr() * 0.45;
+            var rScale = prof.rimBase + rr() * prof.rimVar;
             var isHi = rr() < 0.45;
             var targetArr = isHi ? ghHi : ghMid;
             targetArr.push(brushStamp(px, py, (rr() - 0.5) * 65, rScale, rScale * 0.9, Math.floor(rr() * 4), isHi ? 'url(#ft-bg-hi)' : 'url(#ft-bg-mid)'));
@@ -626,7 +661,7 @@
         }
       }
 
-      out.push('<g filter="url(#ft-vibrant)">' + ghShadow.join('') + ghBounce.join('') + ghMid.join('') + ghHi.join('') + '</g>');
+      out.push('<g>' + ghShadow.join('') + ghBounce.join('') + ghMid.join('') + ghHi.join('') + '</g>');
 
       /* ---- trunk: flared foot, slight sway, tapering up to the fork ---- */
       var wb = trunkW, fl = trunkW * 0.34;
@@ -716,7 +751,14 @@
         '<ellipse cx="' + r1(ox + wb * 0.05) + '" cy="' + r1(yb - 12) + '" rx="' + r1(wb * 0.1) + '" ry="11"/></g>');
       out.push(trunk.join(''));
 
-      /* ---- limbs: dark outline first, then wood, then light edge and bark ---- */
+      // Outer twigs and their leafy brush sprays sit BEHIND the limbs so all branches stay clearly visible
+      if (twigPaths.length) {
+        out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="' + WOOD_DARK + '" stroke-width="2.8" stroke-linecap="round"/>');
+        out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="#8a6840" stroke-width="1.5" stroke-linecap="round"/>');
+      }
+      out.push('<g>' + sprigLeaves.join('') + '</g>');
+
+      /* ---- limbs: dark outline first, then wood, then light edge and bark (drawn ABOVE all foliage) ---- */
       out.push('<path d="' + branchDark.join('') + '" fill="' + WOOD_DARK + '"/>');
       if (branchMid.length) out.push('<path d="' + branchMid.join('') + '" fill="' + WOOD + '"/>');
       if (barkShared.length) out.push('<path d="' + barkShared.join('') + '" fill="url(#ft-barkP)"/>');
@@ -733,12 +775,6 @@
       if (branchBark.length && !AS) {
         out.push('<path d="' + branchBark.join('') + '" fill="none" stroke="' + WOOD_DARK + '" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="4 11" stroke-linecap="round"/>');
       }
-      // subtle outer twigs behind/at limb tips, then their leafy brush sprays
-      if (twigPaths.length) {
-        out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="' + WOOD_DARK + '" stroke-width="2.8" stroke-linecap="round"/>');
-        out.push('<path d="' + twigPaths.join('') + '" fill="none" stroke="#8a6840" stroke-width="1.5" stroke-linecap="round"/>');
-      }
-      out.push('<g filter="url(#ft-vibrant)">' + sprigLeaves.join('') + '</g>');
     }
 
     /* ---------- ground: soft grass only ---------- */
@@ -811,9 +847,11 @@
     var title = String(data.title || '').trim();
     if (title) {
       var chars = Array.from(title).length;
-      var fs = Math.max(58, 108 - Math.max(0, chars - 14) * 2.1);
-      var cx = W / 2, cy = 148;
+      var fs = Math.max(174, 324 - Math.max(0, chars - 14) * 6.3);
+      fs = Math.min(fs, Math.floor((W - 180) / Math.max(1, chars * 0.6)));
+      var cx = W / 2, cy = Math.max(290, Math.round(fs * 0.92) + 80);
       var titleFont = "'Shrikhand', 'Farsan', 'Noto Serif Gujarati', Shruti, 'Noto Sans Gujarati', Georgia, serif";
+      var sw = r1(Math.max(4, fs * 0.032));
 
       out.push('<defs>' +
         '<linearGradient id="ft-title-grad" x1="0" y1="0" x2="0" y2="1">' +
@@ -821,10 +859,10 @@
         '</defs>');
 
       out.push('<g>' +
-        '<text x="' + r1(cx + 3) + '" y="' + r1(cy + 6) + '" text-anchor="middle" dominant-baseline="central" font-size="' + r1(fs) +
-        '" font-weight="400" letter-spacing="2" style="font-family:' + titleFont + '" fill="#0d2a47" opacity="0.32">' + esc(title) + '</text>' +
+        '<text x="' + r1(cx + 5) + '" y="' + r1(cy + 9) + '" text-anchor="middle" dominant-baseline="central" font-size="' + r1(fs) +
+        '" font-weight="400" letter-spacing="3" style="font-family:' + titleFont + '" fill="#0d2a47" opacity="0.28">' + esc(title) + '</text>' +
         '<text x="' + r1(cx) + '" y="' + r1(cy) + '" text-anchor="middle" dominant-baseline="central" font-size="' + r1(fs) +
-        '" font-weight="400" letter-spacing="2" style="font-family:' + titleFont + '" fill="url(#ft-title-grad)" stroke="#2c1a0c" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke fill">' +
+        '" font-weight="400" letter-spacing="3" style="font-family:' + titleFont + '" fill="url(#ft-title-grad)">' +
         esc(title) + '</text>' +
       '</g>');
     }
